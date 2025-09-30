@@ -1,0 +1,2864 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學校網路拓撲圖資產管理工具</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Libraries for Exporting (Kept for potential future use, but only SVG is active) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* Base styles and theme variables */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --bg-tertiary: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --border-color: #d1d5db;
+            --accent-color: #3b82f6;
+            --accent-text: #ffffff;
+            --icon-color: #4b5563;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --shadow-lg-color: rgba(99, 102, 241, 0.2);
+            --line-color: #6b7280;
+            --selection-color: rgba(59, 130, 246, 0.3);
+            --context-menu-bg: #ffffff;
+            --context-menu-shadow: rgba(0, 0, 0, 0.15);
+            --status-running: #22c55e;
+            --status-stopped: #ef4444;
+            --path-highlight-color: #f59e0b;
+        }
+
+        [data-theme="hacker-black"] {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --border-color: #30363d;
+            --accent-color: #58a6ff;
+            --accent-text: #0d1117;
+            --icon-color: #8b949e;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --shadow-lg-color: rgba(0, 0, 0, 0.5);
+            --line-color: #484f58;
+            --selection-color: rgba(88, 166, 255, 0.3);
+            --context-menu-bg: #161b22;
+            --context-menu-shadow: rgba(0, 0, 0, 0.4);
+            --status-running: #4ade80;
+            --status-stopped: #f87171;
+            --path-highlight-color: #facc15;
+        }
+
+        [data-theme="blueprint"] {
+            --bg-primary: #223a5e;
+            --bg-secondary: #1e3352;
+            --bg-tertiary: #192b45;
+            --text-primary: #ffffff;
+            --text-secondary: #a2b7d5;
+            --border-color: #3e5a8a;
+            --accent-color: #f7b733;
+            --accent-text: #223a5e;
+            --icon-color: #a2b7d5;
+            --shadow-color: rgba(0, 0, 0, 0.2);
+            --shadow-lg-color: rgba(0, 0, 0, 0.4);
+            --line-color: #a2b7d5;
+            --selection-color: rgba(247, 183, 51, 0.3);
+            --context-menu-bg: #1e3352;
+             --path-highlight-color: #eab308;
+        }
+
+        [data-theme="eye-care"] {
+            --bg-primary: #f5f3e8;
+            --bg-secondary: #e6e2d4;
+            --bg-tertiary: #d9d5c4;
+            --text-primary: #5c5346;
+            --text-secondary: #74685a;
+            --border-color: #c7c1b1;
+            --accent-color: #5a9367;
+            --accent-text: #ffffff;
+            --icon-color: #74685a;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --shadow-lg-color: rgba(90, 147, 103, 0.2);
+            --line-color: #8a7e72;
+            --selection-color: rgba(90, 147, 103, 0.3);
+            --context-menu-bg: #e6e2d4;
+             --path-highlight-color: #d97706;
+        }
+        
+        [data-theme="graphite-gray"] {
+            --bg-primary: #464646;
+            --bg-secondary: #3a3a3a;
+            --bg-tertiary: #2e2e2e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --border-color: #616161;
+            --accent-color: #00bcd4;
+            --accent-text: #ffffff;
+            --icon-color: #b0b0b0;
+            --line-color: #9e9e9e;
+            --selection-color: rgba(0, 188, 212, 0.3);
+            --context-menu-bg: #3a3a3a;
+            --shadow-lg-color: rgba(0, 0, 0, 0.4);
+             --path-highlight-color: #ffeb3b;
+        }
+        
+        [data-theme="high-contrast"] {
+            --bg-primary: #000000;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2c2c2c;
+            --text-primary: #ffffff;
+            --text-secondary: #ffff00;
+            --border-color: #ffffff;
+            --accent-color: #ff00ff;
+            --accent-text: #ffffff;
+            --icon-color: #00ff00;
+            --line-color: #ffffff;
+            --selection-color: rgba(255, 0, 255, 0.4);
+            --context-menu-bg: #1a1a1a;
+            --shadow-lg-color: rgba(255, 255, 255, 0.3);
+            --path-highlight-color: #ffff00;
+        }
+        
+        [data-theme="deep-blue"] {
+            --bg-primary: #001f3f;
+            --bg-secondary: #002b55;
+            --bg-tertiary: #00376c;
+            --text-primary: #f0f8ff;
+            --text-secondary: #add8e6;
+            --border-color: #0052a3;
+            --accent-color: #ff851b;
+            --accent-text: #ffffff;
+            --icon-color: #add8e6;
+            --line-color: #7fdbff;
+            --selection-color: rgba(255, 133, 27, 0.3);
+            --context-menu-bg: #002b55;
+            --shadow-lg-color: rgba(0, 0, 0, 0.5);
+            --path-highlight-color: #ffc107;
+        }
+
+        /* Beautification: Keyframes for Animations */
+        @keyframes breathing {
+          0%, 100% { box-shadow: 0 0 3px 1px var(--status-running); opacity: 0.8; }
+          50% { box-shadow: 0 0 7px 2px var(--status-running); opacity: 1; }
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', '微軟正黑體', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        /* Beautification: Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            opacity: 0.8;
+        }
+
+        #canvas {
+            cursor: grab;
+        }
+        #canvas.path-trace-mode {
+            cursor: crosshair;
+        }
+
+        .device-node, .group-container {
+            transition: all 0.2s, opacity 0.3s;
+        }
+        
+        .dimmed {
+            opacity: 0.2;
+        }
+
+        .path-highlight {
+            border-color: var(--path-highlight-color) !important;
+            box-shadow: 0 0 10px 3px var(--path-highlight-color) !important;
+            opacity: 1 !important;
+        }
+        .connection-line.path-highlight {
+            stroke: var(--path-highlight-color) !important;
+            stroke-width: 5 !important;
+            opacity: 1 !important;
+        }
+
+
+        .device-node {
+            position: absolute;
+            cursor: grab;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-secondary);
+            /* Beautification: Subtle gradient on nodes */
+            background-image: linear-gradient(to bottom, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -2px var(--shadow-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            min-width: 150px; /* Increased min-width */
+            user-select: none;
+        }
+        .device-node:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+            box-shadow: 0 0 0 4px var(--selection-color), 0 8px 16px var(--shadow-color);
+        }
+        .device-node.selected {
+            border-color: var(--accent-color);
+            border-width: 2.5px;
+            /* Beautification: Enhanced glow for selected nodes */
+            box-shadow: 0 0 8px 2px var(--accent-color), 0 8px 10px var(--shadow-color);
+            z-index: 15;
+        }
+        .device-node:active { cursor: grabbing; }
+        .node-icon { 
+            color: var(--icon-color); 
+            /* Beautification: Icon shadow for depth */
+            text-shadow: 0 2px 4px var(--shadow-color);
+        }
+        .node-label { 
+            font-size: 0.75rem; 
+            margin-top: 0.25rem; 
+            text-align: center; 
+            word-break: break-all;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .node-ip, .node-ipv6, .node-mac, .node-notes {
+            font-size: 0.65rem;
+            max-width: 140px; /* Increased max-width */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .node-ip {
+            color: var(--accent-color);
+        }
+        .node-ipv6, .node-mac, .node-notes {
+             color: var(--text-secondary);
+        }
+        .node-ip:hover, .node-ipv6:hover {
+            text-decoration: underline;
+        }
+
+        .status-light {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.2);
+        }
+        .status-light.running { 
+            background-color: var(--status-running);
+            /* Beautification: Breathing animation for running status */
+            animation: breathing 2.5s ease-in-out infinite;
+        }
+        .status-light.stopped { background-color: var(--status-stopped); }
+
+        #canvas-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: visible;
+        }
+        #canvas-svg .connection-line {
+            stroke: var(--line-color);
+            stroke-width: 2.5;
+            fill: none;
+            transition: all 0.2s;
+        }
+
+        .connection-group:hover .connection-line {
+            stroke: var(--accent-color);
+            stroke-width: 4;
+            filter: drop-shadow(0 0 3px var(--accent-color));
+        }
+
+        .connection-group.selected .connection-line {
+            stroke: var(--accent-color);
+            stroke-width: 4;
+            filter: drop-shadow(0 0 3px var(--accent-color));
+        }
+
+        .midpoint-arrow {
+            fill: var(--line-color);
+            stroke: var(--line-color);
+            stroke-width: 1px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .connection-group:hover .midpoint-arrow,
+        .connection-group.selected .midpoint-arrow {
+            fill: var(--accent-color);
+            stroke: var(--accent-color);
+        }
+
+        .connection-handle {
+            fill: var(--accent-color);
+            stroke: var(--bg-primary);
+            stroke-width: 2;
+            cursor: move;
+            transition: r 0.2s;
+            pointer-events: all;
+        }
+        .connection-handle:hover {
+            r: 8;
+        }
+
+        .connector-port {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: var(--accent-color);
+            border: 2px solid var(--bg-primary);
+            border-radius: 50%;
+            cursor: crosshair;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 11;
+        }
+        .device-node:hover .connector-port { opacity: 1; }
+        .connector-port.top { top: -7px; left: 50%; transform: translateX(-50%); }
+        .connector-port.bottom { bottom: -7px; left: 50%; transform: translateX(-50%); }
+        .connector-port.left { left: -7px; top: 50%; transform: translateY(-50%); }
+        .connector-port.right { right: -7px; top: 50%; transform: translateY(-50%); }
+
+        .group-container {
+            position: absolute;
+            border: 2px dashed var(--border-color);
+            background-color: rgba(128, 128, 128, 0.05);
+            border-radius: 1rem;
+            z-index: 1;
+            padding: 4.5rem 1rem 1rem 1rem;
+            user-select: none;
+        }
+        .group-container:hover {
+            border-color: var(--accent-color);
+        }
+        .group-container.selected {
+            border-style: solid;
+            border-color: var(--accent-color);
+            background-color: var(--selection-color);
+            z-index: 2;
+        }
+        .group-container:hover .connector-port {
+            opacity: 1;
+        }
+        .group-container.drop-target {
+            border-style: solid;
+            border-color: var(--accent-color);
+            background-color: var(--selection-color);
+            box-shadow: 0 0 15px var(--accent-color);
+        }
+        .group-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 0.25rem 0.5rem;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-tertiary);
+            border-top-left-radius: 0.8rem;
+            border-top-right-radius: 0.8rem;
+        }
+        .group-header .status-light {
+            top: 50%;
+            right: 30px;
+            transform: translateY(-50%);
+        }
+        .group-header-text {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .group-name {
+            font-weight: bold;
+        }
+        .group-ip, .group-ipv6, .group-mac, .group-notes {
+            font-size: 0.65rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .group-ip {
+            color: var(--accent-color);
+        }
+        .group-ipv6, .group-mac, .group-notes {
+            color: var(--text-secondary);
+        }
+        .group-ip:hover, .group-ipv6:hover {
+            text-decoration: underline;
+        }
+        .group-container.collapsed {
+            padding: 0;
+            height: 50px !important;
+            width: 200px !important;
+        }
+        .group-container.collapsed .group-content,
+        .group-container.collapsed .resizer,
+        .group-container.collapsed .connector-port {
+            display: none;
+        }
+        .group-container.collapsed .group-header {
+            border-radius: 0.8rem;
+        }
+        .group-toggle {
+            cursor: pointer;
+            padding: 0.2rem;
+        }
+        .resizer {
+            width: 15px; height: 15px;
+            background: transparent;
+            position:absolute;
+            right:0; bottom:0;
+            cursor: nwse-resize;
+        }
+
+        #context-menu {
+            position: fixed;
+            z-index: 1000;
+            background-color: var(--context-menu-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            /* Beautification: Softer shadow for context menu */
+            box-shadow: 0 10px 15px -3px var(--shadow-lg-color), 0 4px 6px -4px var(--shadow-lg-color);
+            display: none;
+            min-width: 180px;
+        }
+
+        .selection-box {
+            position: absolute;
+            border: 1px solid var(--accent-color);
+            background-color: var(--selection-color);
+            z-index: 999;
+            pointer-events: none;
+        }
+        
+        /* Custom input styles */
+        .form-input, .form-select {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px var(--selection-color);
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            border: 1px solid transparent;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease-in-out; /* Beautification: Added transition */
+            box-shadow: 0 1px 3px 0 var(--shadow-color); /* Beautification: Subtle base shadow */
+        }
+        /* Beautification: Hover and active effects for buttons */
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px -2px var(--shadow-lg-color);
+        }
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px 0 var(--shadow-color);
+        }
+
+        .btn.active {
+            background-color: var(--accent-color);
+            color: var(--accent-text);
+        }
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: var(--accent-text);
+            border-color: var(--accent-color);
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .btn-secondary {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        .btn-secondary:hover {
+            background-color: var(--border-color);
+        }
+        
+        .modal {
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: var(--bg-secondary);
+            /* Beautification: Softer shadow for modals */
+            box-shadow: 0 20px 25px -5px var(--shadow-lg-color), 0 8px 10px -6px var(--shadow-lg-color);
+        }
+        
+        #canvas-svg .connection-label {
+            fill: var(--text-secondary);
+            font-size: 11px;
+            font-family: 'Inter', '微軟正黑體', sans-serif;
+            cursor: text;
+            user-select: none;
+            text-anchor: middle;
+            paint-order: stroke;
+            stroke: var(--bg-primary);
+            stroke-width: 3px;
+            stroke-linecap: butt;
+            stroke-linejoin: miter;
+        }
+
+        /* List View Styles */
+        #device-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        #device-table th, #device-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+        }
+        #device-table th {
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+        #device-table th .sort-indicator {
+            margin-left: 0.5rem;
+            color: var(--text-secondary);
+        }
+        #device-table tbody tr:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        /* View Switcher */
+        .view-switcher-btn.active {
+            background-color: var(--accent-color);
+            color: var(--accent-text);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        #status-overlay {
+            position: absolute;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.5rem 1.5rem;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px var(--shadow-color);
+            z-index: 100;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+    </style>
+</head>
+<body class="overflow-hidden h-screen" data-theme="professional-white">
+    <div id="app" class="flex flex-col h-full w-full">
+        <!-- Header -->
+        <header class="flex items-center justify-between p-2 border-b z-30" style="background-color: var(--bg-secondary); border-color: var(--border-color); box-shadow: 0 4px 6px -1px var(--shadow-color);">
+            <div class="flex items-center gap-4">
+                <h1 id="file-title" class="text-lg font-bold">未命名專案</h1>
+                <div class="flex gap-2">
+                    <button id="save-btn" class="btn btn-secondary text-sm px-3 py-1"><i class="fas fa-save"></i> 儲存</button>
+                    <button id="save-as-btn" class="btn btn-secondary text-sm px-3 py-1"><i class="fas fa-file-export"></i> 另存新檔</button>
+                    <button id="open-btn" class="btn btn-secondary text-sm px-3 py-1"><i class="fas fa-folder-open"></i> 開啟</button>
+                    <input type="file" id="file-input" class="hidden" accept=".ntm,application/json">
+                    <button id="export-svg-btn" class="btn btn-secondary text-sm px-3 py-1"><i class="fas fa-download"></i> 匯出 SVG</button>
+                    <button id="path-trace-btn" class="btn btn-secondary text-sm px-3 py-1"><i class="fas fa-route"></i> 路徑分析</button>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="p-0.5 rounded-md flex" style="background-color: var(--bg-tertiary);">
+                    <button id="view-topology-btn" class="view-switcher-btn active btn btn-secondary text-sm px-3 py-1" title="拓撲檢視"><i class="fas fa-project-diagram"></i></button>
+                    <button id="view-list-btn" class="view-switcher-btn btn btn-secondary text-sm px-3 py-1" title="清單檢視"><i class="fas fa-list"></i></button>
+                </div>
+                <div class="relative w-64">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-secondary);"></i>
+                    <input type="text" id="search-input" placeholder="全域搜尋 (名稱, IP, MAC...)" class="form-input pl-9 text-sm py-1">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="theme-switcher" class="text-sm">主題:</label>
+                    <select id="theme-switcher" class="form-select text-sm py-1">
+                        <option value="professional-white">專業白</option>
+                        <option value="hacker-black">駭客黑</option>
+                        <option value="blueprint">藍圖</option>
+                        <option value="eye-care">護眼模式</option>
+                        <option value="graphite-gray">石墨灰</option>
+                        <option value="high-contrast">高對比</option>
+                        <option value="deep-blue">深海藍</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex flex-1 overflow-hidden relative">
+            <!-- Device Toolbar -->
+            <aside id="device-toolbar" class="w-48 p-3 border-r flex-shrink-0 overflow-y-auto transition-all duration-300 ease-in-out z-20" style="background-color: var(--bg-secondary); border-color: var(--border-color); box-shadow: 4px 0 6px -1px var(--shadow-color);">
+                <h2 class="font-bold mb-3">設備工具面板</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="server" title="伺服器">
+                        <i class="fas fa-server text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">伺服器</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="router" title="路由器">
+                        <i class="fas fa-route text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">路由器</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="switch" title="交換器">
+                        <i class="fas fa-network-wired text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">交換器</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="firewall" title="防火牆">
+                        <i class="fas fa-shield-halved text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">防火牆</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="ap" title="無線AP">
+                        <i class="fas fa-wifi text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">無線AP</span>
+                    </div>
+                     <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="port" title="連接埠">
+                        <i class="fas fa-ethernet text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">連接埠</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="pc" title="電腦">
+                        <i class="fas fa-desktop text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">電腦</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="laptop" title="筆記型電腦">
+                        <i class="fas fa-laptop text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">筆電</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="multifunction" title="事務機">
+                        <i class="fas fa-fax text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">事務機</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="printer" title="印表機">
+                        <i class="fas fa-print text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">印表機</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="phone" title="電話">
+                        <i class="fas fa-phone text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">電話</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="tv" title="大電視">
+                        <i class="fas fa-tv text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">大電視</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="appletv" title="Apple TV">
+                        <i class="fa-brands fa-apple text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">Apple TV</span>
+                    </div>
+                    <div class="device-drag-item text-center p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700" draggable="true" data-type="mobile" title="手機">
+                        <i class="fas fa-mobile-alt text-3xl" style="color: var(--icon-color);"></i>
+                        <span class="text-xs mt-1 block">手機</span>
+                    </div>
+                </div>
+            </aside>
+            
+            <button id="toggle-left-sidebar" class="absolute top-1/2 -translate-y-1/2 z-20 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 w-6 h-16 rounded-r-lg flex items-center justify-center text-gray-500" style="left: 12rem; transition: left 0.3s ease-in-out;">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            
+            <div class="flex-1 relative">
+                <div id="status-overlay"></div>
+                <!-- Canvas Area -->
+                <div id="canvas-wrapper" class="absolute inset-0 overflow-auto bg-dots">
+                    <div id="canvas" class="relative" style="width: 4000px; height: 3000px;">
+                        <svg id="canvas-svg">
+                            <defs>
+                                <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                    <path d="M 0 0 L 10 5 L 0 10 z"></path>
+                                </marker>
+                                <marker id="arrowhead-selected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                    <path d="M 0 0 L 10 5 L 0 10 z"></path>
+                                </marker>
+                            </defs>
+                        </svg>
+                        <!-- Devices will be appended here -->
+                    </div>
+                </div>
+                
+                <!-- List View Area -->
+                <div id="list-view-wrapper" class="absolute inset-0 flex flex-col hidden">
+                    <div class="p-4 border-b flex justify-between items-center" style="background-color: var(--bg-primary); border-color: var(--border-color);">
+                        <h2 class="text-lg font-bold">設備清單檢視</h2>
+                        <button id="export-csv-btn" class="btn btn-secondary text-sm">
+                            <i class="fas fa-file-csv"></i>
+                            <span>匯出至 Google Sheets (CSV)</span>
+                        </button>
+                    </div>
+                    <div class="flex-1 overflow-auto">
+                        <table id="device-table">
+                            <thead class="sticky top-0" style="background-color: var(--bg-secondary);">
+                                <tr id="device-table-head">
+                                    <th data-sort-key="hostname">設備名稱 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="type">類型 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="status">狀態 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="group">所屬群組 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="ip">IPv4 位址 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="ipv6">IPv6 位址 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="mac">MAC 位址 <i class="sort-indicator fas"></i></th>
+                                    <th data-sort-key="notes">備註 <i class="sort-indicator fas"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody id="device-table-body">
+                                <!-- Rows will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                 <!-- Zoom Controls -->
+                <div id="zoom-controls" class="absolute bottom-4 right-4 z-10 flex items-center gap-1 p-1 rounded-md shadow-lg" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
+                    <button id="zoom-out-btn" class="w-8 h-8 rounded hover:bg-gray-300 dark:hover:bg-gray-600" title="縮小"><i class="fas fa-minus"></i></button>
+                    <span id="zoom-level" class="px-2 text-sm font-semibold w-16 text-center tabular-nums">100%</span>
+                    <button id="zoom-in-btn" class="w-8 h-8 rounded hover:bg-gray-300 dark:hover:bg-gray-600" title="放大"><i class="fas fa-plus"></i></button>
+                    <button id="zoom-reset-btn" class="w-8 h-8 rounded hover:bg-gray-300 dark:hover:bg-gray-600" title="重設縮放"><i class="fas fa-crosshairs"></i></button>
+                </div>
+            </div>
+
+            <button id="toggle-right-sidebar" class="absolute top-1/2 -translate-y-1/2 z-20 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 w-6 h-16 rounded-l-lg flex items-center justify-center text-gray-500" style="right: 20rem; transition: right 0.3s ease-in-out;">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            
+            <!-- Property Editor -->
+            <aside id="property-editor" class="w-80 p-4 border-l flex-shrink-0 overflow-y-auto transition-all duration-300 ease-in-out z-20" style="background-color: var(--bg-secondary); border-color: var(--border-color); box-shadow: -4px 0 6px -1px var(--shadow-color);">
+                <div id="editor-placeholder" class="text-center text-gray-500 mt-10">
+                    <i class="fas fa-mouse-pointer text-3xl mb-2"></i>
+                    <p>點選畫布上的物件以編輯屬性</p>
+                </div>
+                <div id="editor-content" class="hidden">
+                    <!-- Dynamic content will be injected here -->
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu">
+        <ul id="context-menu-items">
+            <!-- Items will be added dynamically -->
+        </ul>
+    </div>
+    
+    <!-- Modal for IP Actions -->
+    <div id="ip-actions-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal">
+        <div class="modal-content rounded-lg shadow-lg p-6 w-full max-w-sm">
+            <h3 class="text-lg font-bold mb-4">快速操作</h3>
+            <div id="ip-actions-list" class="flex flex-col gap-3">
+                <!-- Actions will be added here -->
+            </div>
+            <button id="close-ip-modal" class="btn btn-secondary mt-6 w-full">關閉</button>
+        </div>
+    </div>
+    
+    <!-- Modal for Save As -->
+    <div id="save-as-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal">
+        <div class="modal-content rounded-lg shadow-lg p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">另存新檔</h3>
+            <div>
+                <label for="save-as-input" class="block text-sm font-medium mb-1">專案名稱</label>
+                <input type="text" id="save-as-input" class="form-input">
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button id="save-as-cancel-btn" class="btn btn-secondary">取消</button>
+                <button id="save-as-confirm-btn" class="btn btn-primary">儲存</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal for Node Editor -->
+    <div id="node-editor-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal">
+        <div class="modal-content rounded-lg shadow-lg p-6 w-full max-w-lg">
+            <div id="node-editor-modal-content">
+                <!-- Dynamic form content will be injected here -->
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button id="cancel-node-edit-btn" class="btn btn-secondary">取消</button>
+                <button id="save-node-edit-btn" class="btn btn-primary">儲存變更</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for Group Editor -->
+    <div id="group-editor-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal">
+        <div class="modal-content rounded-lg shadow-lg p-6 w-full max-w-lg">
+            <div id="group-editor-modal-content">
+                <!-- Dynamic form content will be injected here -->
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button id="cancel-group-edit-btn" class="btn btn-secondary">取消</button>
+                <button id="save-group-edit-btn" class="btn btn-primary">儲存變更</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HTML Templates for UI Components -->
+    <template id="node-editor-template">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="template-icon"></i> <span class="template-title"></span></h3>
+        <div class="space-y-4">
+            <div>
+                 <label class="block text-sm font-medium mb-1">狀態</label>
+                <select class="form-select" data-prop="status">
+                    <option value="running">運行中</option>
+                    <option value="stopped">已停止</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">設備名稱</label>
+                <input type="text" class="form-input" data-prop="hostname">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IPv4 位址</label>
+                <div class="relative">
+                    <input type="text" class="form-input" data-prop="ip" pattern="^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.){3}(25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)$">
+                    <button data-action="show-ip-actions" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IPv6 位址</label>
+                <input type="text" class="form-input" data-prop="ipv6">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">MAC 位址</label>
+                <input type="text" class="form-input" data-prop="mac">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">備註</label>
+                <textarea class="form-input h-24" data-prop="notes"></textarea>
+            </div>
+             <div>
+                <button data-action="delete" class="btn btn-secondary w-full text-red-500"><i class="fas fa-trash"></i> 刪除設備</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="connection-editor-template">
+        <h3 class="font-bold text-lg mb-4"><i class="fas fa-ethernet"></i> 連線屬性</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">連線類型</label>
+                <select class="form-select" data-prop="type">
+                    <option value="Ethernet">Ethernet</option>
+                    <option value="Fiber">Fiber</option>
+                </select>
+            </div>
+             <div>
+                <label class="block text-sm font-medium mb-1">來源埠</label>
+                <input type="text" class="form-input" data-prop="sourcePort">
+            </div>
+             <div>
+                <label class="block text-sm font-medium mb-1">目標埠</label>
+                <input type="text" class="form-input" data-prop="targetPort">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">備註</label>
+                <textarea class="form-input h-24" data-prop="notes"></textarea>
+            </div>
+            <div>
+                <button data-action="delete" class="btn btn-secondary w-full text-red-500"><i class="fas fa-trash"></i> 刪除連線</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="group-editor-template">
+        <h3 class="font-bold text-lg mb-4"><i class="fas fa-object-group"></i> 群組屬性</h3>
+        <div class="space-y-4">
+            <div>
+                 <label class="block text-sm font-medium mb-1">狀態</label>
+                <select class="form-select" data-prop="status">
+                    <option value="running">運行中</option>
+                    <option value="stopped">已停止</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">群組名稱</label>
+                <input type="text" class="form-input" data-prop="name">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IP 位址 (例如 Gateway)</label>
+                 <div class="relative">
+                    <input type="text" class="form-input" data-prop="ip" pattern="^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.){3}(25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)$">
+                    <button data-action="show-ip-actions" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                </div>
+            </div>
+             <div>
+                <label class="block text-sm font-medium mb-1">IPv6 位址</label>
+                <input type="text" class="form-input" data-prop="ipv6">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">MAC 位址</label>
+                <input type="text" class="form-input" data-prop="mac">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">備註</label>
+                <textarea class="form-input h-24" data-prop="notes"></textarea>
+            </div>
+            <div>
+                <button data-action="delete" class="btn btn-secondary w-full text-red-500"><i class="fas fa-trash"></i> 解散群組</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="node-editor-modal-template">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="template-icon"></i> <span class="template-title"></span></h3>
+        <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+             <div>
+                 <label class="block text-sm font-medium mb-1">狀態</label>
+                <select id="modal-status" class="form-select">
+                    <option value="running">運行中</option>
+                    <option value="stopped">已停止</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">設備名稱</label>
+                <input type="text" id="modal-hostname" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IPv4 位址</label>
+                <input type="text" id="modal-ip" class="form-input" pattern="^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.){3}(25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)$">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IPv6 位址</label>
+                <input type="text" id="modal-ipv6" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">MAC 位址</label>
+                <input type="text" id="modal-mac" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">備註</label>
+                <textarea id="modal-notes" class="form-input h-24"></textarea>
+            </div>
+        </div>
+    </template>
+
+    <template id="group-editor-modal-template">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fas fa-object-group"></i> <span class="template-title">編輯群組屬性</span></h3>
+        <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+            <div>
+                <label class="block text-sm font-medium mb-1">狀態</label>
+                <select id="modal-group-status" class="form-select">
+                    <option value="running">運行中</option>
+                    <option value="stopped">已停止</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">群組名稱</label>
+                <input type="text" id="modal-group-name" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">IP 位址 (例如 Gateway)</label>
+                <input type="text" id="modal-group-ip" class="form-input" pattern="^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.){3}(25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)$">
+            </div>
+             <div>
+                <label class="block text-sm font-medium mb-1">IPv6 位址</label>
+                <input type="text" id="modal-group-ipv6" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">MAC 位址</label>
+                <input type="text" id="modal-group-mac" class="form-input">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">備註</label>
+                <textarea id="modal-group-notes" class="form-input h-24"></textarea>
+            </div>
+        </div>
+    </template>
+
+
+    <script>
+    const NetworkTopologyApp = {
+        // --- App State & Properties ---
+        state: {
+            nodes: {},
+            connections: {},
+            groups: {},
+            selectedIds: [],
+            isDirty: false,
+            currentFileHandle: null,
+            projectName: '未命名專案',
+            zoom: 1,
+            currentView: 'topology',
+            sortConfig: { key: 'hostname', direction: 'ascending' }
+        },
+        
+        pathTraceState: {
+            isActive: false,
+            startNodeId: null
+        },
+
+        dragInfo: {},
+        selectionBox: null,
+        contextMenuTarget: null,
+        lastAutoSave: Date.now(),
+
+        // --- Constants ---
+        DEVICE_TYPES: {
+            server: { name: '伺服器', icon: 'fas fa-server' },
+            router: { name: '路由器', icon: 'fas fa-route' },
+            switch: { name: '交換器', icon: 'fas fa-network-wired' },
+            firewall: { name: '防火牆', icon: 'fas fa-shield-halved' },
+            ap: { name: '無線AP', icon: 'fas fa-wifi' },
+            port: { name: '連接埠', icon: 'fas fa-ethernet' },
+            pc: { name: '電腦', icon: 'fas fa-desktop' },
+            laptop: { name: '筆電', icon: 'fas fa-laptop' },
+            multifunction: { name: '事務機', icon: 'fas fa-fax' },
+            printer: { name: '印表機', icon: 'fas fa-print' },
+            phone: { name: '電話', icon: 'fas fa-phone' },
+            tv: { name: '大電視', icon: 'fas fa-tv' },
+            appletv: { name: 'Apple TV', icon: 'fa-brands fa-apple' },
+            mobile: { name: '手機', icon: 'fas fa-mobile-alt' }
+        },
+        
+        dom: {},
+
+        // --- Initialization ---
+        init() {
+            this.cacheDOMElements();
+            this.bindEventListeners();
+            this.recoverState();
+            this.updateUI();
+            this.updateMarkerColors();
+            this.applyZoom();
+        },
+
+        cacheDOMElements() {
+            this.dom.canvasWrapper = document.getElementById('canvas-wrapper');
+            this.dom.canvas = document.getElementById('canvas');
+            this.dom.canvasSVG = document.getElementById('canvas-svg');
+            this.dom.propertyEditor = document.getElementById('property-editor');
+            this.dom.editorPlaceholder = document.getElementById('editor-placeholder');
+            this.dom.editorContent = document.getElementById('editor-content');
+            this.dom.deviceDragItems = document.querySelectorAll('.device-drag-item');
+            this.dom.contextMenu = document.getElementById('context-menu');
+            this.dom.fileTitle = document.getElementById('file-title');
+            this.dom.searchInput = document.getElementById('search-input');
+            this.dom.saveBtn = document.getElementById('save-btn');
+            this.dom.saveAsBtn = document.getElementById('save-as-btn');
+            this.dom.openBtn = document.getElementById('open-btn');
+            this.dom.fileInput = document.getElementById('file-input');
+            this.dom.exportSvgBtn = document.getElementById('export-svg-btn');
+            this.dom.ipActionsModal = document.getElementById('ip-actions-modal');
+            this.dom.closeIpModalBtn = document.getElementById('close-ip-modal');
+            this.dom.zoomInBtn = document.getElementById('zoom-in-btn');
+            this.dom.zoomOutBtn = document.getElementById('zoom-out-btn');
+            this.dom.zoomResetBtn = document.getElementById('zoom-reset-btn');
+            this.dom.zoomLevelSpan = document.getElementById('zoom-level');
+            this.dom.viewTopologyBtn = document.getElementById('view-topology-btn');
+            this.dom.viewListBtn = document.getElementById('view-list-btn');
+            this.dom.listViewWrapper = document.getElementById('list-view-wrapper');
+            this.dom.deviceTableBody = document.getElementById('device-table-body');
+            this.dom.deviceTableHead = document.getElementById('device-table-head');
+            this.dom.deviceToolbar = document.getElementById('device-toolbar');
+            this.dom.exportCsvBtn = document.getElementById('export-csv-btn');
+            
+            // Modals
+            this.dom.nodeEditorModal = document.getElementById('node-editor-modal');
+            this.dom.nodeEditorModalContent = document.getElementById('node-editor-modal-content');
+            this.dom.saveNodeEditBtn = document.getElementById('save-node-edit-btn');
+            this.dom.cancelNodeEditBtn = document.getElementById('cancel-node-edit-btn');
+            
+            this.dom.groupEditorModal = document.getElementById('group-editor-modal');
+            this.dom.groupEditorModalContent = document.getElementById('group-editor-modal-content');
+            this.dom.saveGroupEditBtn = document.getElementById('save-group-edit-btn');
+            this.dom.cancelGroupEditBtn = document.getElementById('cancel-group-edit-btn');
+
+            this.dom.saveAsModal = document.getElementById('save-as-modal');
+            this.dom.saveAsInput = document.getElementById('save-as-input');
+            this.dom.saveAsConfirmBtn = document.getElementById('save-as-confirm-btn');
+            this.dom.saveAsCancelBtn = document.getElementById('save-as-cancel-btn');
+
+
+            this.dom.toggleLeftSidebarBtn = document.getElementById('toggle-left-sidebar');
+            this.dom.toggleRightSidebarBtn = document.getElementById('toggle-right-sidebar');
+            this.dom.pathTraceBtn = document.getElementById('path-trace-btn');
+            this.dom.statusOverlay = document.getElementById('status-overlay');
+        },
+
+        bindEventListeners() {
+            this.dom.fileTitle.addEventListener('click', this.onRenameProjectClick.bind(this));
+            
+            // Canvas Interactions
+            this.dom.canvas.addEventListener('mousedown', this.onCanvasMouseDown.bind(this));
+            this.dom.canvas.addEventListener('contextmenu', this.onCanvasContextMenu.bind(this));
+            this.dom.canvasWrapper.addEventListener('dragover', e => e.preventDefault());
+            this.dom.canvasWrapper.addEventListener('drop', this.onCanvasDrop.bind(this));
+            this.dom.canvasWrapper.addEventListener('wheel', this.onCanvasWheel.bind(this));
+
+            // Header Buttons
+            this.dom.saveBtn.addEventListener('click', () => this.saveFile(false));
+            this.dom.saveAsBtn.addEventListener('click', () => this.saveFile(true));
+            this.dom.openBtn.addEventListener('click', () => this.dom.fileInput.click());
+            this.dom.fileInput.addEventListener('change', this.onFileSelected.bind(this));
+            this.dom.exportSvgBtn.addEventListener('click', this.exportToSVG.bind(this));
+            this.dom.pathTraceBtn.addEventListener('click', this.togglePathTraceMode.bind(this));
+            
+            // View Switcher & Search
+            this.dom.viewTopologyBtn.addEventListener('click', () => this.switchView('topology'));
+            this.dom.viewListBtn.addEventListener('click', () => this.switchView('list'));
+            this.dom.searchInput.addEventListener('input', this.onSearch.bind(this));
+            
+            // Sidebars
+            this.dom.toggleLeftSidebarBtn.addEventListener('click', this.toggleLeftSidebar.bind(this));
+            this.dom.toggleRightSidebarBtn.addEventListener('click', this.toggleRightSidebar.bind(this));
+            
+            // Device Toolbar
+            this.dom.deviceDragItems.forEach(item => {
+                item.style.cursor = 'grab';
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', item.dataset.type);
+                });
+            });
+
+            // Zoom Controls
+            this.dom.zoomInBtn.addEventListener('click', () => this.zoom(1));
+            this.dom.zoomOutBtn.addEventListener('click', () => this.zoom(-1));
+            this.dom.zoomResetBtn.addEventListener('click', () => {
+                this._commit('SET_ZOOM', 1);
+                this.applyZoom();
+            });
+
+            // Modals & Context Menu
+            this.dom.closeIpModalBtn.addEventListener('click', () => this.dom.ipActionsModal.style.display = 'none');
+            this.dom.saveAsCancelBtn.addEventListener('click', () => this.dom.saveAsModal.style.display = 'none');
+            this.dom.saveAsConfirmBtn.addEventListener('click', this.onSaveAsConfirm.bind(this));
+            document.addEventListener('click', this.hideContextMenu.bind(this));
+            
+            // List View
+            this.dom.deviceTableHead.addEventListener('click', this.onTableHeadClick.bind(this));
+            this.dom.exportCsvBtn.addEventListener('click', this.exportToCSV.bind(this));
+            this.dom.deviceTableBody.addEventListener('click', this.onTableBodyClick.bind(this));
+
+            // Global
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.pathTraceState.isActive) {
+                    this.togglePathTraceMode();
+                }
+            });
+            window.addEventListener('beforeunload', (e) => {
+                if(this.state.isDirty) {
+                    e.preventDefault();
+                    e.returnValue = '您有未儲存的變更，確定要離開嗎？';
+                    return e.returnValue;
+                }
+            });
+            
+            // Theme
+            document.getElementById('theme-switcher').addEventListener('change', (e) => {
+                document.body.dataset.theme = e.target.value;
+                setTimeout(() => this.updateMarkerColors(), 50);
+            });
+            
+            // Autosave
+            setInterval(() => {
+                if(this.state.isDirty && (Date.now() - this.lastAutoSave > 30000)) {
+                    localStorage.setItem('autosave_network_topology', JSON.stringify(this.state));
+                    this.lastAutoSave = Date.now();
+                    console.log('Auto-saved to local storage.');
+                }
+            }, 10000);
+        },
+
+        // --- State Mutator ---
+        _commit(mutation, payload) {
+            console.log(`[State Change] ${mutation}:`, payload); // For debugging
+            
+            switch(mutation) {
+                case 'ADD_NODE':
+                    this.state.nodes[payload.id] = payload;
+                    break;
+                case 'ADD_CONNECTION':
+                    this.state.connections[payload.id] = payload;
+                    break;
+                case 'ADD_GROUP':
+                    this.state.groups[payload.id] = payload;
+                    break;
+                case 'DELETE_NODE':
+                    delete this.state.nodes[payload.id];
+                    break;
+                case 'DELETE_CONNECTION':
+                    delete this.state.connections[payload.id];
+                    break;
+                case 'DELETE_GROUP':
+                    delete this.state.groups[payload.id];
+                    break;
+                case 'REMOVE_CHILD_FROM_GROUP': {
+                    const { parentGroup, childId, childType } = payload;
+                    const list = childType === 'node' ? parentGroup.nodes : parentGroup.groups;
+                    const index = list.indexOf(childId);
+                    if (index > -1) list.splice(index, 1);
+                    break;
+                }
+                case 'SET_SELECTION':
+                    this.state.selectedIds = payload;
+                    break;
+                case 'UPDATE_OBJECT_PROPERTY': {
+                    const { id, prop, value } = payload;
+                    const object = this.state.nodes[id] || this.state.groups[id] || this.state.connections[id];
+                    if (object) object[prop] = value;
+                    break;
+                }
+                case 'SET_PROJECT_NAME':
+                    this.state.projectName = payload;
+                    break;
+                case 'SET_SORT_CONFIG':
+                    this.state.sortConfig = payload;
+                    break;
+                case 'SET_ZOOM':
+                    this.state.zoom = payload;
+                    break;
+                case 'SET_CURRENT_VIEW':
+                    this.state.currentView = payload;
+                    break;
+                case 'SET_DIRTY_STATUS':
+                    this.state.isDirty = payload;
+                    break;
+                 case 'LOAD_STATE':
+                    const defaultState = { nodes: {}, connections: {}, groups: {}, selectedIds: [], isDirty: false, zoom: 1 };
+                    this.state = { ...this.state, ...defaultState, ...payload };
+                    break;
+            }
+            
+            // For mutations that don't go through setDirty() function
+            if (mutation !== 'SET_DIRTY_STATUS') {
+                const isStructuralChange = ![
+                    'SET_SELECTION', 
+                    'UPDATE_OBJECT_PROPERTY',
+                    'SET_ZOOM',
+                    'SET_CURRENT_VIEW',
+                    'SET_SORT_CONFIG'
+                ].includes(mutation);
+
+                if (isStructuralChange) {
+                    this.setDirty(true);
+                }
+            }
+        },
+
+        // --- Utility Functions ---
+        generateId() {
+            return `id_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        },
+        
+        getCanvasCoords(e) {
+            const wrapperRect = this.dom.canvasWrapper.getBoundingClientRect();
+            const mouseX = e.clientX - wrapperRect.left;
+            const mouseY = e.clientY - wrapperRect.top;
+            
+            const canvasX = (this.dom.canvasWrapper.scrollLeft + mouseX) / this.state.zoom;
+            const canvasY = (this.dom.canvasWrapper.scrollTop + mouseY) / this.state.zoom;
+            
+            return { x: canvasX, y: canvasY };
+        },
+
+        getVisualEndpoint(id) {
+            let currentId = id;
+            let currentEndpoint = this.state.nodes[currentId] || this.state.groups[currentId];
+            
+            if (!currentEndpoint) return null;
+
+            while (true) {
+                const parentGroup = Object.values(this.state.groups).find(g =>
+                    (g.nodes && g.nodes.includes(currentId)) || (g.groups && g.groups.includes(currentId))
+                );
+
+                if (parentGroup) {
+                    if (parentGroup.collapsed) {
+                        currentId = parentGroup.id;
+                        currentEndpoint = parentGroup;
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+            return currentEndpoint;
+        },
+
+        getCenter(endpoint, el) {
+            if (!endpoint || !el) return { x: 0, y: 0 };
+            return {
+                x: endpoint.x + el.offsetWidth / 2,
+                y: endpoint.y + el.offsetHeight / 2
+            };
+        },
+        
+        scrollToElement(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+
+            const object = this.state.nodes[elementId] || this.state.groups[elementId];
+            if (!object) return;
+
+            const centerX = (object.x + el.offsetWidth / 2) * this.state.zoom;
+            const centerY = (object.y + el.offsetHeight / 2) * this.state.zoom;
+
+            const newScrollLeft = centerX - this.dom.canvasWrapper.clientWidth / 2;
+            const newScrollTop = centerY - this.dom.canvasWrapper.clientHeight / 2;
+
+            this.dom.canvasWrapper.scrollTo({
+                left: newScrollLeft,
+                top: newScrollTop,
+                behavior: 'smooth'
+            });
+        },
+
+        // --- UI Update Functions ---
+        updateUI() {
+            if (this.state.currentView === 'topology') {
+                Object.values(this.state.nodes).forEach(node => this.updateNodeElement(node));
+                Object.values(this.state.groups).forEach(group => this.updateGroupElement(group));
+                Object.values(this.state.connections).forEach(conn => this.updateConnectionElement(conn));
+                this.updatePropertyEditor();
+                this.updateSelectionHighlights();
+            } else {
+                this.renderListView();
+            }
+            this.updateTitle();
+        },
+        
+        updateTitle() {
+            const titleText = `${this.state.projectName}${this.state.isDirty ? '*' : ''}`;
+            document.title = `${titleText} - 網路拓撲圖工具`;
+            this.dom.fileTitle.textContent = titleText;
+        },
+        
+        setDirty(dirty = true) {
+            if (this.state.isDirty !== dirty) {
+                 this._commit('SET_DIRTY_STATUS', dirty);
+                this.updateTitle();
+            }
+            if (this.state.currentView === 'list') {
+                this.renderListView();
+            }
+        },
+        
+        // --- Node Management ---
+        createNode(type, x, y) {
+            const id = this.generateId();
+            const nodeData = {
+                id, type, x, y,
+                hostname: `${this.DEVICE_TYPES[type].name}_${Object.keys(this.state.nodes).length + 1}`,
+                ip: '192.168.1.1',
+                ipv6: '',
+                mac: '00:00:00:00:00:00',
+                notes: '',
+                status: 'running'
+            };
+            this._commit('ADD_NODE', nodeData);
+            this.createNodeElement(nodeData);
+            return nodeData;
+        },
+
+        createNodeElement(nodeData) {
+            const nodeEl = document.createElement('div');
+            nodeEl.id = nodeData.id;
+            nodeEl.className = 'device-node';
+            nodeEl.dataset.type = 'node';
+            nodeEl.innerHTML = `
+                <div class="status-light"></div>
+                <div class="connector-port top"></div>
+                <div class="connector-port right"></div>
+                <div class="connector-port bottom"></div>
+                <div class="connector-port left"></div>
+                <i class="${this.DEVICE_TYPES[nodeData.type].icon} text-3xl node-icon"></i>
+                <span class="node-label"></span>
+                <a href="#" class="node-ip"></a>
+                <a href="#" class="node-ipv6"></a>
+                <span class="node-mac"></span>
+                <span class="node-notes" title=""></span>
+            `;
+            this.dom.canvas.appendChild(nodeEl);
+            this.updateNodeElement(nodeData);
+            
+            nodeEl.addEventListener('mousedown', this.onNodeMouseDown.bind(this));
+            nodeEl.addEventListener('contextmenu', this.onObjectContextMenu.bind(this));
+            nodeEl.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if(this.pathTraceState.isActive) return;
+                this.showNodeEditorModal(nodeData);
+            });
+        },
+        
+        updateNodeElement(nodeData) {
+            const el = document.getElementById(nodeData.id);
+            if (!el) return;
+            el.style.left = `${nodeData.x}px`;
+            el.style.top = `${nodeData.y}px`;
+            el.querySelector('.node-label').textContent = nodeData.hostname;
+            
+            const ipEl = el.querySelector('.node-ip');
+            ipEl.textContent = nodeData.ip || '';
+            ipEl.onclick = nodeData.ip ? (e) => {
+                e.preventDefault(); e.stopPropagation(); this.showIpActions(nodeData.ip);
+            } : null;
+
+            const ipv6El = el.querySelector('.node-ipv6');
+            ipv6El.textContent = nodeData.ipv6 || '';
+            ipv6El.title = nodeData.ipv6 || ''; // Add tooltip for full address
+            ipv6El.onclick = nodeData.ipv6 ? (e) => {
+                e.preventDefault(); e.stopPropagation(); this.showIpActions(nodeData.ipv6);
+            } : null;
+            
+            el.querySelector('.node-mac').textContent = nodeData.mac || '';
+            const notesEl = el.querySelector('.node-notes');
+            notesEl.textContent = nodeData.notes || '';
+            notesEl.title = nodeData.notes || '';
+
+            const statusLight = el.querySelector('.status-light');
+            statusLight.className = `status-light ${nodeData.status || 'running'}`;
+        },
+        
+        // --- Connection Management ---
+        createConnection(fromNodeId, toNodeId) {
+            const exists = Object.values(this.state.connections).some(c =>
+                (c.from === fromNodeId && c.to === toNodeId) || (c.from === toNodeId && c.to === fromNodeId)
+            );
+            if (exists) return;
+            
+            const id = this.generateId();
+            const connData = { id, from: fromNodeId, to: toNodeId, type: 'Ethernet', sourcePort: 'auto', targetPort: 'auto', notes: '' };
+            this._commit('ADD_CONNECTION', connData);
+            this.createConnectionElement(connData);
+            this.handleSelection(id, false);
+        },
+
+        createConnectionElement(connData) {
+            const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            group.id = connData.id;
+            group.classList.add('connection-group');
+            group.dataset.type = 'connection';
+
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.classList.add('connection-line');
+            group.appendChild(line);
+
+            for (let i = 0; i < 3; i++) {
+                const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                arrow.classList.add('midpoint-arrow');
+                arrow.setAttribute('d', 'M0,0 L-8,-4 L-8,4 Z');
+                group.appendChild(arrow);
+            }
+            
+            this.dom.canvasSVG.appendChild(group);
+            
+            const sourceText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            sourceText.id = `source_text_${connData.id}`;
+            sourceText.classList.add('connection-label');
+            this.dom.canvasSVG.appendChild(sourceText);
+
+            const targetText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            targetText.id = `target_text_${connData.id}`;
+            targetText.classList.add('connection-label');
+            this.dom.canvasSVG.appendChild(targetText);
+
+            this.updateConnectionElement(connData);
+
+            const clickProxy = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            clickProxy.id = `proxy_${connData.id}`;
+            Object.assign(clickProxy.style, { stroke: 'transparent', strokeWidth: '12', cursor: 'pointer', pointerEvents: 'stroke' });
+            this.dom.canvasSVG.appendChild(clickProxy);
+            
+            clickProxy.addEventListener('mousedown', (e) => {
+                 e.stopPropagation();
+                 this.handleSelection(connData.id, e.ctrlKey || e.metaKey);
+            });
+            clickProxy.addEventListener('contextmenu', this.onObjectContextMenu.bind(this));
+        },
+
+        updateConnectionElement(connData) {
+            const fromEndpoint = this.getVisualEndpoint(connData.from);
+            const toEndpoint = this.getVisualEndpoint(connData.to);
+            
+            if (!fromEndpoint || !toEndpoint) {
+                if (this.state.connections[connData.id]) this.deleteObject(connData.id);
+                return;
+            }
+
+            const fromEl = document.getElementById(fromEndpoint.id);
+            const toEl = document.getElementById(toEndpoint.id);
+            if (!fromEl || !toEl) return;
+            
+            const fromCenter = this.getCenter(fromEndpoint, fromEl);
+            const toCenter = this.getCenter(toEndpoint, toEl);
+
+            const group = document.getElementById(connData.id);
+            if (!group) return;
+
+            const line = group.querySelector('.connection-line');
+            const arrows = group.querySelectorAll('.midpoint-arrow');
+            const proxy = document.getElementById(`proxy_${connData.id}`);
+
+            const x1 = fromCenter.x;
+            const y1 = fromCenter.y;
+            const x2 = toCenter.x;
+            const y2 = toCenter.y;
+
+            if(line) {
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+            }
+            if(proxy) {
+                proxy.setAttribute('x1', x1);
+                proxy.setAttribute('y1', y1);
+                proxy.setAttribute('x2', x2);
+                proxy.setAttribute('y2', y2);
+            }
+
+            if (arrows.length === 3) {
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+                const angleRad = Math.atan2(y2 - y1, x2 - x1);
+                const angleDeg = angleRad * (180 / Math.PI);
+                const offset = 12;
+
+                const p1x = midX - offset * Math.cos(angleRad);
+                const p1y = midY - offset * Math.sin(angleRad);
+                const p2x = midX + offset * Math.cos(angleRad);
+                const p2y = midY + offset * Math.sin(angleRad);
+
+                arrows[0].setAttribute('transform', `translate(${p1x}, ${p1y}) rotate(${angleDeg})`);
+                arrows[1].setAttribute('transform', `translate(${midX}, ${midY}) rotate(${angleDeg})`);
+                arrows[2].setAttribute('transform', `translate(${p2x}, ${p2y}) rotate(${angleDeg})`);
+            }
+            
+            const sourceText = document.getElementById(`source_text_${connData.id}`);
+            const targetText = document.getElementById(`target_text_${connData.id}`);
+            if (sourceText && targetText) {
+                const angle = Math.atan2(toCenter.y - fromCenter.y, toCenter.x - fromCenter.x);
+                const sourceOffset = (Math.max(fromEl.offsetWidth, fromEl.offsetHeight) / 2) + 15;
+                const targetOffset = (Math.max(toEl.offsetWidth, toEl.offsetHeight) / 2) + 15;
+
+                sourceText.setAttribute('x', fromCenter.x + Math.cos(angle) * sourceOffset);
+                sourceText.setAttribute('y', fromCenter.y + Math.sin(angle) * sourceOffset);
+                sourceText.textContent = connData.sourcePort;
+
+                targetText.setAttribute('x', toCenter.x - Math.cos(angle) * targetOffset);
+                targetText.setAttribute('y', toCenter.y - Math.sin(angle) * targetOffset);
+                targetText.textContent = connData.targetPort;
+            }
+        },
+        
+        // --- Group Management ---
+        createGroup(objectIds) {
+            if (objectIds.length < 1) return; // Allow creating group with one item
+            
+            const id = this.generateId();
+            const objectsInGroup = objectIds.map(oid => this.state.nodes[oid] || this.state.groups[oid]).filter(Boolean);
+            const bounds = this.getBoundsForElements(objectsInGroup.map(obj => document.getElementById(obj.id)));
+            
+            const groupData = {
+                id,
+                x: bounds.x - 20, y: bounds.y - 40,
+                width: bounds.width + 40, height: bounds.height + 60,
+                name: '新群組', nodes: [], groups: [], collapsed: false,
+                ip: '', ipv6: '', mac: '', notes: '', status: 'running'
+            };
+
+            objectIds.forEach(objId => {
+                if (this.state.nodes[objId]) groupData.nodes.push(objId);
+                else if (this.state.groups[objId]) groupData.groups.push(objId);
+            });
+            
+            this._commit('ADD_GROUP', groupData);
+            this.createGroupElement(groupData);
+        },
+
+        createGroupElement(groupData) {
+            const groupEl = document.createElement('div');
+            groupEl.id = groupData.id;
+            groupEl.className = 'group-container';
+            groupEl.dataset.type = 'group';
+
+            groupEl.innerHTML = `
+                <div class="group-header">
+                    <div class="group-header-text">
+                        <span class="group-name"></span><a href="#" class="group-ip"></a><a href="#" class="group-ipv6"></a>
+                        <span class="group-mac"></span><span class="group-notes" title=""></span>
+                    </div>
+                    <div class="flex items-center">
+                        <div class="status-light"></div>
+                        <button class="group-toggle"><i class="fas fa-minus"></i></button>
+                    </div>
+                </div>
+                <div class="group-content"></div><div class="resizer"></div>
+                <div class="connector-port top"></div><div class="connector-port right"></div>
+                <div class="connector-port bottom"></div><div class="connector-port left"></div>
+            `;
+            this.dom.canvas.insertBefore(groupEl, this.dom.canvas.firstChild);
+            this.updateGroupElement(groupData);
+
+            groupEl.addEventListener('mousedown', this.onGroupMouseDown.bind(this));
+            groupEl.addEventListener('contextmenu', this.onObjectContextMenu.bind(this));
+            groupEl.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if(this.pathTraceState.isActive) return;
+                this.showGroupEditorModal(groupData);
+            });
+            groupEl.querySelector('.group-toggle').addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleGroupCollapse(groupData.id);
+            });
+            groupEl.querySelectorAll('.connector-port').forEach(port => {
+                port.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    this.startConnection(groupData.id, e);
+                });
+            });
+        },
+
+        updateGroupElement(groupData) {
+            const el = document.getElementById(groupData.id);
+            if (!el) return;
+
+            Object.assign(el.style, { left: `${groupData.x}px`, top: `${groupData.y}px`, width: `${groupData.width}px`, height: `${groupData.height}px` });
+            el.querySelector('.group-name').textContent = groupData.name;
+            
+            const ipEl = el.querySelector('.group-ip');
+            ipEl.textContent = groupData.ip || '';
+            ipEl.style.cursor = groupData.ip ? 'pointer' : 'default';
+            ipEl.onclick = groupData.ip ? (e) => { e.preventDefault(); e.stopPropagation(); this.showIpActions(groupData.ip); } : null;
+            
+            const ipv6El = el.querySelector('.group-ipv6');
+            ipv6El.textContent = groupData.ipv6 || '';
+            ipv6El.title = groupData.ipv6 || ''; // Add tooltip for full address
+            ipv6El.style.cursor = groupData.ipv6 ? 'pointer' : 'default';
+            ipv6El.onclick = groupData.ipv6 ? (e) => { e.preventDefault(); e.stopPropagation(); this.showIpActions(groupData.ipv6); } : null;
+            
+            el.querySelector('.group-mac').textContent = groupData.mac || '';
+            const notesEl = el.querySelector('.group-notes');
+            notesEl.textContent = groupData.notes || '';
+            notesEl.title = groupData.notes || '';
+            el.querySelector('.status-light').className = `status-light ${groupData.status || 'running'}`;
+            el.classList.toggle('collapsed', groupData.collapsed);
+            el.querySelector('.group-toggle i').className = groupData.collapsed ? 'fas fa-plus' : 'fas fa-minus';
+            
+            [...(groupData.nodes || []), ...(groupData.groups || [])].forEach(childId => {
+                const childEl = document.getElementById(childId);
+                if(childEl) childEl.style.display = groupData.collapsed ? 'none' : (this.state.nodes[childId] ? 'flex' : 'block');
+            });
+            
+            Object.values(this.state.connections).forEach(conn => this.updateConnectionElement(conn));
+        },
+        
+        toggleGroupCollapse(groupId) {
+            const group = this.state.groups[groupId];
+            if (group) {
+                const wasCollapsed = group.collapsed;
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: groupId, prop: 'collapsed', value: !wasCollapsed });
+                this.updateGroupElement(this.state.groups[groupId]); // Re-render with new state
+                if (wasCollapsed) setTimeout(() => this.preventOverlaps(group.id), 100); 
+                this.setDirty();
+            }
+        },
+
+        moveGroupAndChildren(group, dx, dy) {
+            this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'x', value: group.x + dx });
+            this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'y', value: group.y + dy });
+
+            (group.nodes || []).forEach(nodeId => { 
+                const node = this.state.nodes[nodeId];
+                if (node) {
+                    this._commit('UPDATE_OBJECT_PROPERTY', { id: nodeId, prop: 'x', value: node.x + dx });
+                    this._commit('UPDATE_OBJECT_PROPERTY', { id: nodeId, prop: 'y', value: node.y + dy });
+                }
+            });
+            (group.groups || []).forEach(childGroupId => { 
+                const childGroup = this.state.groups[childGroupId];
+                if (childGroup) {
+                    this.moveGroupAndChildren(childGroup, dx, dy);
+                }
+            });
+        },
+        
+        preventOverlaps(sourceGroupId) {
+            const sourceGroup = this.state.groups[sourceGroupId];
+            const sourceEl = document.getElementById(sourceGroupId);
+            if (!sourceGroup || !sourceEl) return;
+            
+            const sourceRect = { left: sourceGroup.x, top: sourceGroup.y, right: sourceGroup.x + sourceEl.offsetWidth, bottom: sourceGroup.y + sourceEl.offsetHeight, centerX: sourceGroup.x + sourceEl.offsetWidth / 2, centerY: sourceGroup.y + sourceEl.offsetHeight / 2 };
+            const allObjects = [...Object.values(this.state.nodes), ...Object.values(this.state.groups)];
+            const padding = 20;
+
+            allObjects.forEach(targetObj => {
+                const sourceChildren = [...(sourceGroup.nodes || []), ...(sourceGroup.groups || [])];
+                if (targetObj.id === sourceGroupId || sourceChildren.includes(targetObj.id)) return;
+
+                const targetEl = document.getElementById(targetObj.id);
+                if (!targetEl || targetEl.style.display === 'none') return;
+                
+                const targetRect = { left: targetObj.x, top: targetObj.y, right: targetObj.x + targetEl.offsetWidth, bottom: targetObj.y + targetEl.offsetHeight, centerX: targetObj.x + targetEl.offsetWidth / 2, centerY: targetObj.y + targetEl.offsetHeight / 2 };
+
+                if (sourceRect.right > targetRect.left && sourceRect.left < targetRect.right && sourceRect.bottom > targetRect.top && sourceRect.top < targetRect.bottom) {
+                    const overlapX = (sourceRect.right - sourceRect.left) / 2 + (targetRect.right - targetRect.left) / 2 - Math.abs(sourceRect.centerX - targetRect.centerX);
+                    const overlapY = (sourceRect.bottom - sourceRect.top) / 2 + (targetRect.bottom - targetRect.top) / 2 - Math.abs(sourceRect.centerY - targetRect.centerY);
+                    
+                    let dx = 0, dy = 0;
+                    if (overlapX < overlapY) dx = (overlapX + padding) * (targetRect.centerX < sourceRect.centerX ? -1 : 1);
+                    else dy = (overlapY + padding) * (targetRect.centerY < sourceRect.centerY ? -1 : 1);
+
+                    if (this.state.nodes[targetObj.id]) { 
+                        this._commit('UPDATE_OBJECT_PROPERTY', { id: targetObj.id, prop: 'x', value: targetObj.x + dx });
+                        this._commit('UPDATE_OBJECT_PROPERTY', { id: targetObj.id, prop: 'y', value: targetObj.y + dy });
+                    } 
+                    else if (this.state.groups[targetObj.id]) {
+                        this.moveGroupAndChildren(targetObj, dx, dy);
+                    }
+                }
+            });
+            this.updateUI();
+        },
+        
+        getBoundsForElements(elements) {
+            if (elements.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            elements.forEach(el => {
+                if(!el) return;
+                const rect = { x: parseFloat(el.style.left), y: parseFloat(el.style.top), width: el.offsetWidth, height: el.offsetHeight };
+                minX = Math.min(minX, rect.x); minY = Math.min(minY, rect.y);
+                maxX = Math.max(maxX, rect.x + rect.width); maxY = Math.max(maxY, rect.y + rect.height);
+            });
+            return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+        },
+
+        // --- Selection Management ---
+        handleSelection(id, isMultiSelect) {
+            let newSelection = [...this.state.selectedIds];
+            if (isMultiSelect) {
+                const index = newSelection.indexOf(id);
+                if (index > -1) newSelection.splice(index, 1);
+                else newSelection.push(id);
+            } else {
+                newSelection = [id];
+            }
+            this._commit('SET_SELECTION', newSelection);
+            this.updateSelectionHighlights();
+            this.updatePropertyEditor();
+        },
+
+        clearSelection() {
+            this._commit('SET_SELECTION', []);
+            this.updateSelectionHighlights();
+            this.updatePropertyEditor();
+        },
+        
+        selectObjectsInRect(rect) {
+            const selected = [];
+            [...document.querySelectorAll('.device-node, .group-container')].forEach(obj => {
+                const objRect = { left: obj.offsetLeft, top: obj.offsetTop, right: obj.offsetLeft + obj.offsetWidth, bottom: obj.offsetTop + obj.offsetHeight };
+                if (objRect.right > rect.left && objRect.left < rect.right && objRect.bottom > rect.top && objRect.top < rect.bottom) {
+                    selected.push(obj.id);
+                }
+            });
+            
+            [...this.dom.canvasSVG.querySelectorAll('.connection-line')].forEach(line => {
+                const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(attr => parseFloat(line.getAttribute(attr)));
+                const lineRect = { left: Math.min(x1, x2), top: Math.min(y1, y2), right: Math.max(x1, x2), bottom: Math.max(y1, y2) };
+                if (lineRect.right > rect.left && lineRect.left < rect.right && lineRect.bottom > rect.top && lineRect.top < rect.bottom) {
+                    selected.push(line.id);
+                }
+            });
+
+            this._commit('SET_SELECTION', selected);
+            this.updateSelectionHighlights();
+            this.updatePropertyEditor();
+        },
+
+        updateSelectionHighlights() {
+            document.querySelectorAll('.device-node, .group-container, .connection-group').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('.connection-handle').forEach(h => h.remove());
+
+            this.state.selectedIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('selected');
+                    if (this.state.connections[id]) {
+                        const line = el.querySelector('.connection-line');
+                        const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(attr => parseFloat(line.getAttribute(attr)));
+                        this.createConnectionHandle(this.state.connections[id], (x1 + x2) / 2, (y1 + y2) / 2);
+                    }
+                }
+            });
+        },
+
+        // --- Property Editor ---
+        updatePropertyEditor() {
+            const showPlaceholder = this.state.selectedIds.length === 0 || this.state.currentView === 'list';
+            this.dom.editorPlaceholder.classList.toggle('hidden', !showPlaceholder);
+            this.dom.editorContent.classList.toggle('hidden', showPlaceholder);
+            
+            if (showPlaceholder) {
+                this.dom.editorContent.innerHTML = '';
+                return;
+            }
+
+            if (this.state.selectedIds.length > 1) {
+                this.dom.editorContent.innerHTML = `<h3 class="font-bold">已選取 ${this.state.selectedIds.length} 個物件</h3>`;
+                return;
+            }
+            
+            const id = this.state.selectedIds[0];
+            const node = this.state.nodes[id];
+            const connection = this.state.connections[id];
+            const group = this.state.groups[id];
+            
+            if (node) this.renderNodeEditor(node);
+            else if (connection) this.renderConnectionEditor(connection);
+            else if (group) this.renderGroupEditor(group);
+        },
+
+        renderNodeEditor(node) {
+            const content = document.getElementById('node-editor-template').content.cloneNode(true);
+            content.querySelector('.template-icon').className = `template-icon ${this.DEVICE_TYPES[node.type].icon}`;
+            content.querySelector('.template-title').textContent = `${this.DEVICE_TYPES[node.type].name} 屬性`;
+            ['status', 'hostname', 'ip', 'ipv6', 'mac', 'notes'].forEach(prop => {
+                content.querySelector(`[data-prop="${prop}"]`).value = node[prop] || '';
+            });
+            this.dom.editorContent.innerHTML = '';
+            this.dom.editorContent.appendChild(content);
+            this.bindEditorEvents(this.dom.editorContent, node);
+        },
+
+        renderConnectionEditor(conn) {
+            const content = document.getElementById('connection-editor-template').content.cloneNode(true);
+            ['type', 'sourcePort', 'targetPort', 'notes'].forEach(prop => {
+                content.querySelector(`[data-prop="${prop}"]`).value = conn[prop] || '';
+            });
+            this.dom.editorContent.innerHTML = '';
+            this.dom.editorContent.appendChild(content);
+            this.bindEditorEvents(this.dom.editorContent, conn);
+        },
+        
+        renderGroupEditor(group) {
+            const content = document.getElementById('group-editor-template').content.cloneNode(true);
+            ['status', 'name', 'ip', 'ipv6', 'mac', 'notes'].forEach(prop => {
+                content.querySelector(`[data-prop="${prop}"]`).value = group[prop] || '';
+            });
+            this.dom.editorContent.innerHTML = '';
+            this.dom.editorContent.appendChild(content);
+            this.bindEditorEvents(this.dom.editorContent, group);
+        },
+
+        bindEditorEvents(container, object) {
+            container.querySelectorAll('input, textarea, select').forEach(input => {
+                input.addEventListener('input', (e) => {
+                   const prop = e.target.dataset.prop;
+                   let value = e.target.value;
+                   if (prop === 'mac') {
+                       value = value.replace(/[^0-9a-fA-F]/g, '').replace(/(.{2})/g, '$1:').slice(0, 17).toLowerCase();
+                       e.target.value = value;
+                   }
+                   this._commit('UPDATE_OBJECT_PROPERTY', { id: object.id, prop, value });
+                   
+                   if (this.state.nodes[object.id]) this.updateNodeElement(this.state.nodes[object.id]);
+                   else if (this.state.groups[object.id]) this.updateGroupElement(this.state.groups[object.id]);
+                   else if (this.state.connections[object.id]) this.updateConnectionElement(this.state.connections[object.id]);
+                   
+                   this.setDirty();
+                });
+            });
+            container.querySelector('[data-action="delete"]')?.addEventListener('click', () => this.deleteObject(object.id));
+            container.querySelector('[data-action="show-ip-actions"]')?.addEventListener('click', () => this.showIpActions(object.ip));
+        },
+        
+        // --- Connection Handle Logic ---
+        createConnectionHandle(conn, x, y) {
+            const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            handle.setAttribute('cx', x);
+            handle.setAttribute('cy', y);
+            handle.setAttribute('r', '6');
+            handle.classList.add('connection-handle');
+            this.dom.canvasSVG.appendChild(handle);
+            handle.addEventListener('mousedown', (e) => this.onConnectionHandleMouseDown(e, conn));
+        },
+
+        onConnectionHandleMouseDown(e, conn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const clickCoords = this.getCanvasCoords(e);
+            const fromEndpoint = this.getVisualEndpoint(conn.from);
+            const toEndpoint = this.getVisualEndpoint(conn.to);
+            if (!fromEndpoint || !toEndpoint) { console.error("Connection references a deleted element:", conn); return; }
+            const fromEl = document.getElementById(fromEndpoint.id);
+            const toEl = document.getElementById(toEndpoint.id);
+            const fromCenter = this.getCenter(fromEndpoint, fromEl);
+            const toCenter = this.getCenter(toEndpoint, toEl);
+            const distToFrom = Math.hypot(clickCoords.x - fromCenter.x, clickCoords.y - fromCenter.y);
+            const distToTo = Math.hypot(clickCoords.x - toCenter.x, clickCoords.y - toCenter.y);
+            const type = distToFrom < distToTo ? 'from' : 'to';
+            const otherEndId = conn[type === 'from' ? 'to' : 'from'];
+            const otherEndEndpoint = this.getVisualEndpoint(otherEndId);
+            const otherEndEl = document.getElementById(otherEndEndpoint.id);
+            const otherEndCenter = this.getCenter(otherEndEndpoint, otherEndEl);
+            const tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            Object.assign(tempLine.style, { stroke: 'var(--accent-color)', strokeWidth: '3', strokeDasharray: '5,5' });
+            tempLine.setAttribute('x1', otherEndCenter.x);
+            tempLine.setAttribute('y1', otherEndCenter.y);
+            this.dom.canvasSVG.appendChild(tempLine);
+            const onHandleDrag = (moveE) => {
+                const coords = this.getCanvasCoords(moveE);
+                tempLine.setAttribute('x2', coords.x);
+                tempLine.setAttribute('y2', coords.y);
+            };
+            const onHandleDragEnd = (upE) => {
+                tempLine.remove();
+                document.removeEventListener('mousemove', onHandleDrag);
+                document.removeEventListener('mouseup', onHandleDragEnd);
+                const targetEl = upE.target.closest('.device-node, .group-container');
+                if (targetEl && targetEl.id !== otherEndId) {
+                    this._commit('UPDATE_OBJECT_PROPERTY', { id: conn.id, prop: type, value: targetEl.id });
+                    this.updateConnectionElement(this.state.connections[conn.id]);
+                }
+                this.updateSelectionHighlights();
+            };
+            document.addEventListener('mousemove', onHandleDrag);
+            document.addEventListener('mouseup', onHandleDragEnd);
+        },
+
+        // --- Modals ---
+        showNodeEditorModal(node) {
+            const content = document.getElementById('node-editor-modal-template').content.cloneNode(true);
+            content.querySelector('.template-icon').className = `template-icon ${this.DEVICE_TYPES[node.type].icon}`;
+            content.querySelector('.template-title').textContent = `編輯 ${this.DEVICE_TYPES[node.type].name} 屬性`;
+            content.getElementById('modal-status').value = node.status;
+            content.getElementById('modal-hostname').value = node.hostname;
+            content.getElementById('modal-ip').value = node.ip;
+            content.getElementById('modal-ipv6').value = node.ipv6 || '';
+            content.getElementById('modal-mac').value = node.mac;
+            content.getElementById('modal-notes').value = node.notes;
+            
+            this.dom.nodeEditorModalContent.innerHTML = '';
+            this.dom.nodeEditorModalContent.appendChild(content);
+
+            const modal = this.dom.nodeEditorModal;
+            const saveBtn = this.dom.saveNodeEditBtn;
+            const cancelBtn = this.dom.cancelNodeEditBtn;
+            
+            const hide = () => { modal.style.display = 'none'; saveBtn.onclick = null; cancelBtn.onclick = null; };
+            saveBtn.onclick = () => {
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'status', value: this.dom.nodeEditorModalContent.querySelector('#modal-status').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'hostname', value: this.dom.nodeEditorModalContent.querySelector('#modal-hostname').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'ip', value: this.dom.nodeEditorModalContent.querySelector('#modal-ip').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'ipv6', value: this.dom.nodeEditorModalContent.querySelector('#modal-ipv6').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'mac', value: this.dom.nodeEditorModalContent.querySelector('#modal-mac').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: node.id, prop: 'notes', value: this.dom.nodeEditorModalContent.querySelector('#modal-notes').value });
+                
+                this.updateNodeElement(this.state.nodes[node.id]);
+                this.setDirty();
+                if (this.state.selectedIds.includes(node.id)) this.updatePropertyEditor();
+                hide();
+            };
+            cancelBtn.onclick = hide;
+            modal.style.display = 'flex';
+        },
+        
+        showGroupEditorModal(group) {
+            const content = document.getElementById('group-editor-modal-template').content.cloneNode(true);
+            ['status', 'name', 'ip', 'ipv6', 'mac', 'notes'].forEach(prop => {
+                content.getElementById(`modal-group-${prop}`).value = group[prop] || '';
+            });
+            this.dom.groupEditorModalContent.innerHTML = '';
+            this.dom.groupEditorModalContent.appendChild(content);
+
+            const hide = () => { this.dom.groupEditorModal.style.display = 'none'; this.dom.saveGroupEditBtn.onclick = null; this.dom.cancelGroupEditBtn.onclick = null; };
+            this.dom.saveGroupEditBtn.onclick = () => {
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'status', value: this.dom.groupEditorModalContent.querySelector('#modal-group-status').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'name', value: this.dom.groupEditorModalContent.querySelector('#modal-group-name').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'ip', value: this.dom.groupEditorModalContent.querySelector('#modal-group-ip').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'ipv6', value: this.dom.groupEditorModalContent.querySelector('#modal-group-ipv6').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'mac', value: this.dom.groupEditorModalContent.querySelector('#modal-group-mac').value });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: group.id, prop: 'notes', value: this.dom.groupEditorModalContent.querySelector('#modal-group-notes').value });
+                
+                this.updateGroupElement(this.state.groups[group.id]);
+                this.setDirty();
+                if (this.state.selectedIds.includes(group.id)) this.updatePropertyEditor();
+                hide();
+            };
+            this.dom.cancelGroupEditBtn.onclick = hide;
+            this.dom.groupEditorModal.style.display = 'flex';
+        },
+
+        showIpActions(ip) {
+            document.getElementById('ip-actions-list').innerHTML = `
+                <a href="http://${ip}" target="_blank" class="btn btn-secondary w-full justify-start"><i class="fas fa-globe w-4"></i> HTTP 瀏覽</a>
+                <a href="https://${ip}" target="_blank" class="btn btn-secondary w-full justify-start"><i class="fas fa-lock w-4"></i> HTTPS 瀏覽</a>
+            `;
+            this.dom.ipActionsModal.style.display = 'flex';
+        },
+
+        // --- Event Handlers ---
+        onRenameProjectClick() {
+            if (this.dom.fileTitle.style.display === 'none') return;
+            const currentName = this.state.projectName;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.className = 'text-lg font-bold bg-transparent border border-gray-400 rounded px-1 -my-1';
+            input.style.width = `${this.dom.fileTitle.offsetWidth + 20}px`;
+            this.dom.fileTitle.style.display = 'none';
+            this.dom.fileTitle.parentNode.insertBefore(input, this.dom.fileTitle);
+            input.focus();
+            input.select();
+            
+            const finishEdit = () => {
+                const newName = input.value.trim();
+                if (newName) {
+                    this._commit('SET_PROJECT_NAME', newName);
+                }
+                this.updateTitle();
+                input.remove();
+                this.dom.fileTitle.style.display = 'block';
+            };
+            input.onblur = finishEdit;
+            input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); else if (e.key === 'Escape') { input.value = currentName; input.blur(); } };
+        },
+        
+        setupDrag(e) {
+            this.dragInfo = {
+                type: 'drag',
+                elements: this.state.selectedIds.map(id => ({
+                    id: id,
+                    el: document.getElementById(id),
+                    ... (this.state.nodes[id] || this.state.groups[id])
+                })),
+                startX: e.clientX,
+                startY: e.clientY,
+            };
+            
+            this.dragInfo.elements.forEach(item => {
+                item.initialX = item.x;
+                item.initialY = item.y;
+                if (item.nodes || item.groups) { // It's a group
+                    const allChildren = this.getAllChildren(item.id);
+                    item.childInitialPos = allChildren.map(childId => ({ 
+                        id: childId, 
+                        ...(this.state.nodes[childId] || this.state.groups[childId]) 
+                    }));
+                }
+            });
+
+            document.addEventListener('mousemove', this.onDrag);
+            document.addEventListener('mouseup', this.onDragEnd);
+        },
+
+        onNodeMouseDown(e) {
+            if (this.pathTraceState.isActive) { e.stopPropagation(); this.handlePathNodeSelection(e.currentTarget.id); return; }
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            
+            const id = e.currentTarget.id;
+            if(e.target.classList.contains('connector-port')){ this.startConnection(id, e); return; }
+
+            this.handleSelection(id, e.ctrlKey || e.metaKey);
+            this.setupDrag(e);
+        },
+        
+        onGroupMouseDown(e) {
+            if (this.pathTraceState.isActive) {
+                e.stopPropagation();
+                const targetNode = e.target.closest('.device-node');
+                this.handlePathNodeSelection(targetNode ? targetNode.id : e.currentTarget.id);
+                return;
+            }
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            
+            const id = e.currentTarget.id;
+            this.handleSelection(id, e.ctrlKey || e.metaKey);
+            const group = this.state.groups[id];
+            
+            if (e.target.classList.contains('resizer')) {
+                this.dragInfo = { type: 'resize', element: { id, el: e.currentTarget, ...group }, startX: e.clientX, startY: e.clientY, initialWidth: group.width, initialHeight: group.height };
+                document.addEventListener('mousemove', this.onDrag);
+                document.addEventListener('mouseup', this.onDragEnd);
+            } else {
+                 this.setupDrag(e);
+            }
+        },
+
+        getAllChildren(groupId) {
+            const group = this.state.groups[groupId];
+            if (!group) return [];
+            let children = [...(group.nodes || [])];
+            if (group.groups) {
+                group.groups.forEach(childGroupId => {
+                    children.push(childGroupId, ...this.getAllChildren(childGroupId));
+                });
+            }
+            return children;
+        },
+
+        startConnection(fromNodeId, e) {
+             e.preventDefault(); e.stopPropagation();
+             
+             const tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+             Object.assign(tempLine.style, { stroke: 'var(--accent-color)', strokeWidth: '3', strokeDasharray: '5,5' });
+             this.dom.canvasSVG.appendChild(tempLine);
+             const fromNodeEl = document.getElementById(fromNodeId);
+             const startPos = { x: fromNodeEl.offsetLeft + fromNodeEl.offsetWidth / 2, y: fromNodeEl.offsetTop + fromNodeEl.offsetHeight / 2 };
+             tempLine.setAttribute('x1', startPos.x);
+             tempLine.setAttribute('y1', startPos.y);
+
+             const onDrawConnection = (moveE) => {
+                 const coords = this.getCanvasCoords(moveE);
+                 tempLine.setAttribute('x2', coords.x);
+                 tempLine.setAttribute('y2', coords.y);
+             };
+             const onEndConnection = (upE) => {
+                 tempLine.remove();
+                 document.removeEventListener('mousemove', onDrawConnection);
+                 document.removeEventListener('mouseup', onEndConnection);
+                 const toEl = upE.target.closest('.device-node, .group-container');
+                 if(toEl && toEl.id !== fromNodeId) this.createConnection(fromNodeId, toEl.id);
+             };
+             document.addEventListener('mousemove', onDrawConnection);
+             document.addEventListener('mouseup', onEndConnection);
+        },
+
+        onDrag(e) {
+            if (!this.dragInfo.type) return;
+            
+            const dx = (e.clientX - this.dragInfo.startX) / this.state.zoom;
+            const dy = (e.clientY - this.dragInfo.startY) / this.state.zoom;
+            
+            if (this.dragInfo.type === 'drag') {
+                this.dragInfo.elements.forEach(item => {
+                    const target = this.state.nodes[item.id] || this.state.groups[item.id];
+                    if (target) {
+                        this._commit('UPDATE_OBJECT_PROPERTY', { id: item.id, prop: 'x', value: item.initialX + dx });
+                        this._commit('UPDATE_OBJECT_PROPERTY', { id: item.id, prop: 'y', value: item.initialY + dy });
+                       
+                       if (target.nodes || target.groups) {
+                            item.childInitialPos.forEach(childPos => {
+                               this._commit('UPDATE_OBJECT_PROPERTY', { id: childPos.id, prop: 'x', value: childPos.x + dx });
+                               this._commit('UPDATE_OBJECT_PROPERTY', { id: childPos.id, prop: 'y', value: childPos.y + dy });
+                            });
+                        }
+                    }
+                });
+
+                this.updateUI(); // Redraw everything during drag for smoothness
+
+                const mainDraggedObject = this.state.nodes[this.dragInfo.elements[0].id] || this.state.groups[this.dragInfo.elements[0].id];
+                if (mainDraggedObject) {
+                    const objEl = document.getElementById(mainDraggedObject.id);
+                    const objCenterX = mainDraggedObject.x + (objEl.offsetWidth / 2);
+                    const objCenterY = mainDraggedObject.y + (objEl.offsetHeight / 2);
+                    document.querySelectorAll('.group-container').forEach(groupEl => {
+                        if (this.dragInfo.elements.some(i => i.id === groupEl.id) || this.getAllChildren(this.dragInfo.elements[0].id).includes(groupEl.id)) return;
+                        const group = this.state.groups[groupEl.id];
+                        const isOver = group && objCenterX > group.x && objCenterX < (group.x + group.width) && objCenterY > group.y && objCenterY < (group.y + group.height);
+                        groupEl.classList.toggle('drop-target', isOver);
+                    });
+                }
+            } else if (this.dragInfo.type === 'resize') {
+                const newWidth = Math.max(150, this.dragInfo.initialWidth + dx);
+                const newHeight = Math.max(100, this.dragInfo.initialHeight + dy);
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: this.dragInfo.element.id, prop: 'width', value: newWidth });
+                this._commit('UPDATE_OBJECT_PROPERTY', { id: this.dragInfo.element.id, prop: 'height', value: newHeight });
+                this.updateGroupElement(this.state.groups[this.dragInfo.element.id]);
+            }
+            
+            Object.values(this.state.connections).forEach(conn => this.updateConnectionElement(conn));
+            this.setDirty();
+        },
+
+        onDragEnd() {
+            document.querySelectorAll('.group-container.drop-target').forEach(g => g.classList.remove('drop-target'));
+
+            if (this.dragInfo.type === 'drag' && this.dragInfo.elements?.length > 0) {
+                const mainDraggedInfo = this.dragInfo.elements[0];
+                const mainDraggedObject = this.state.nodes[mainDraggedInfo.id] || this.state.groups[mainDraggedInfo.id];
+                
+                if (mainDraggedObject && mainDraggedInfo.el) {
+                    let targetGroup = null;
+                    const objCenterX = mainDraggedObject.x + mainDraggedInfo.el.offsetWidth / 2;
+                    const objCenterY = mainDraggedObject.y + mainDraggedInfo.el.offsetHeight / 2;
+                    for (const group of Object.values(this.state.groups)) {
+                        if (this.dragInfo.elements.some(i => i.id === group.id) || this.getAllChildren(this.dragInfo.elements[0].id).includes(group.id)) continue;
+                        if (objCenterX > group.x && objCenterX < (group.x + group.width) && objCenterY > group.y && objCenterY < (group.y + group.height)) {
+                            targetGroup = group; break;
+                        }
+                    }
+                    this.dragInfo.elements.forEach(item => {
+                        const obj = this.state.nodes[item.id] || this.state.groups[item.id];
+                        if (!obj) return;
+                        const originalGroup = Object.values(this.state.groups).find(g => (g.nodes?.includes(obj.id)) || (g.groups?.includes(obj.id)));
+                        if (originalGroup !== targetGroup) {
+                            if (originalGroup) {
+                                this._commit('REMOVE_CHILD_FROM_GROUP', { parentGroup: originalGroup, childId: obj.id, childType: this.state.nodes[obj.id] ? 'node' : 'group' });
+                            }
+                            if (targetGroup) {
+                                if (this.state.nodes[obj.id] && !targetGroup.nodes.includes(obj.id)) {
+                                    this._commit('UPDATE_OBJECT_PROPERTY', { id: targetGroup.id, prop: 'nodes', value: [...targetGroup.nodes, obj.id] });
+                                } else if (this.state.groups[obj.id] && !targetGroup.groups.includes(obj.id)) {
+                                    this._commit('UPDATE_OBJECT_PROPERTY', { id: targetGroup.id, prop: 'groups', value: [...targetGroup.groups, obj.id] });
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+            this.dragInfo = {};
+            document.removeEventListener('mousemove', this.onDrag);
+            document.removeEventListener('mouseup', this.onDragEnd);
+        },
+        
+        onCanvasMouseDown(e) {
+            if (e.target !== this.dom.canvas) return;
+            if(this.pathTraceState.isActive) { this.togglePathTraceMode(); return; }
+            if (e.button !== 0) return;
+            e.preventDefault();
+            this.hideContextMenu();
+
+            if (e.shiftKey) {
+                this.clearSelection();
+                const startPos = this.getCanvasCoords(e);
+                this.selectionBox = document.createElement('div');
+                this.selectionBox.className = 'selection-box';
+                this.dom.canvas.appendChild(this.selectionBox);
+                
+                const onSelectDrag = (moveE) => {
+                    const currentPos = this.getCanvasCoords(moveE);
+                    const x = Math.min(startPos.x, currentPos.x), y = Math.min(startPos.y, currentPos.y);
+                    const width = Math.abs(startPos.x - currentPos.x), height = Math.abs(startPos.y - currentPos.y);
+                    Object.assign(this.selectionBox.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+                };
+                const onSelectEnd = () => {
+                    if(!this.selectionBox) return;
+                    const rect = { left: this.selectionBox.offsetLeft, top: this.selectionBox.offsetTop, right: this.selectionBox.offsetLeft + this.selectionBox.offsetWidth, bottom: this.selectionBox.offsetTop + this.selectionBox.offsetHeight };
+                    if(rect.width > 5 && rect.height > 5) this.selectObjectsInRect(rect);
+                    this.selectionBox.remove(); this.selectionBox = null;
+                    document.removeEventListener('mousemove', onSelectDrag);
+                    document.removeEventListener('mouseup', onSelectEnd);
+                };
+                document.addEventListener('mousemove', onSelectDrag);
+                document.addEventListener('mouseup', onSelectEnd);
+            } else {
+                this.dragInfo = { type: 'pan', startX: e.clientX, startY: e.clientY, startScrollX: this.dom.canvasWrapper.scrollLeft, startScrollY: this.dom.canvasWrapper.scrollTop, moved: false };
+                const onPanMove = (moveE) => {
+                    if (this.dragInfo.type !== 'pan') return;
+                    const dx = moveE.clientX - this.dragInfo.startX, dy = moveE.clientY - this.dragInfo.startY;
+                    if (!this.dragInfo.moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+                         this.dragInfo.moved = true; this.dom.canvas.style.cursor = 'grabbing';
+                    }
+                    if (this.dragInfo.moved) {
+                        this.dom.canvasWrapper.scrollLeft = this.dragInfo.startScrollX - dx;
+                        this.dom.canvasWrapper.scrollTop = this.dragInfo.startScrollY - dy;
+                    }
+                };
+                const onPanEnd = () => {
+                    if (!this.dragInfo.moved) this.clearSelection();
+                    this.dom.canvas.style.cursor = 'grab'; this.dragInfo = {};
+                    document.removeEventListener('mousemove', onPanMove);
+                    document.removeEventListener('mouseup', onPanEnd);
+                };
+                document.addEventListener('mousemove', onPanMove);
+                document.addEventListener('mouseup', onPanEnd);
+            }
+        },
+        
+        onCanvasDrop(e) {
+            e.preventDefault();
+            const type = e.dataTransfer.getData('text/plain');
+            if (this.DEVICE_TYPES[type]) {
+                const coords = this.getCanvasCoords(e);
+                this.createNode(type, coords.x, coords.y);
+            }
+        },
+
+        onCanvasWheel(e) {
+            e.preventDefault();
+            const wrapperRect = this.dom.canvasWrapper.getBoundingClientRect();
+            const mouseX = e.clientX - wrapperRect.left;
+            const mouseY = e.clientY - wrapperRect.top;
+            const delta = e.deltaY > 0 ? -1 : 1;
+            this.zoom(delta, mouseX, mouseY);
+        },
+
+        // --- Context Menu ---
+        showContextMenu(e, items) {
+            e.preventDefault();
+            Object.assign(this.dom.contextMenu.style, { display: 'block', left: `${e.clientX}px`, top: `${e.clientY}px` });
+            const menuItems = document.getElementById('context-menu-items');
+            menuItems.innerHTML = '';
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `<a href="#" class="block px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${item.label}</a>`;
+                li.querySelector('a').onclick = (event) => { event.preventDefault(); item.action(); this.hideContextMenu(); };
+                menuItems.appendChild(li);
+            });
+        },
+
+        hideContextMenu() {
+            if(this.dom.contextMenu) this.dom.contextMenu.style.display = 'none';
+        },
+        
+        onObjectContextMenu(e) {
+            e.preventDefault(); e.stopPropagation();
+            this.contextMenuTarget = e.currentTarget;
+            const id = this.contextMenuTarget.id.replace('proxy_', '');
+            if (!this.state.selectedIds.includes(id)) this.handleSelection(id, false);
+            
+            const items = [];
+            const mainId = this.state.selectedIds[0];
+            const isNode = !!this.state.nodes[mainId], isGroup = !!this.state.groups[mainId];
+
+            if (this.state.selectedIds.length === 1 && (isNode || isGroup)) {
+                const parentGroup = Object.values(this.state.groups).find(g => (g.nodes?.includes(mainId)) || (g.groups?.includes(mainId)));
+                if (parentGroup) {
+                    items.push({
+                        label: '從群組移除',
+                        action: () => {
+                            this._commit('REMOVE_CHILD_FROM_GROUP', { parentGroup, childId: mainId, childType: isNode ? 'node' : 'group' });
+                        }
+                    });
+                }
+            }
+            if (this.state.selectedIds.length > 0) { // Changed from > 1 to > 0
+                items.push({
+                    label: '建立群組',
+                    action: () => this.createGroup(this.state.selectedIds)
+                });
+            }
+            items.push({
+                label: (this.state.selectedIds.length === 1 && isGroup) ? '解散群組' : '刪除選擇的物件',
+                action: () => this.state.selectedIds.forEach(id => this.deleteObject(id))
+            });
+            this.showContextMenu(e, items);
+        },
+
+        onCanvasContextMenu(e) {
+             const coords = this.getCanvasCoords(e);
+             const items = Object.entries(this.DEVICE_TYPES).map(([type, config]) => ({
+                 label: `新增 ${config.name}`, action: () => this.createNode(type, coords.x, coords.y)
+             }));
+             if (this.state.selectedIds.length > 0) { // Changed from > 1 to > 0
+                items.push({
+                    label: '建立群組',
+                    action: () => this.createGroup(this.state.selectedIds)
+                });
+             }
+             this.showContextMenu(e, items);
+        },
+        
+        // --- Deletion ---
+        deleteObject(id) {
+            const currentSelected = new Set(this.state.selectedIds);
+            currentSelected.delete(id);
+
+            if (this.state.nodes[id]) {
+                Object.values(this.state.connections).forEach(c => { if (c.from === id || c.to === id) this.deleteObject(c.id); });
+                Object.values(this.state.groups).forEach(g => { 
+                    if(g.nodes?.includes(id)) this._commit('REMOVE_CHILD_FROM_GROUP', { parentGroup: g, childId: id, childType: 'node' });
+                });
+                this._commit('DELETE_NODE', { id });
+            } else if (this.state.connections[id]) {
+                this._commit('DELETE_CONNECTION', { id });
+                document.getElementById(`proxy_${id}`)?.remove();
+                document.getElementById(`source_text_${id}`)?.remove();
+                document.getElementById(`target_text_${id}`)?.remove();
+            } else if (this.state.groups[id]) {
+                const group = this.state.groups[id];
+                [...(group.nodes || []), ...(group.groups || [])].forEach(childId => {
+                    const childEl = document.getElementById(childId);
+                    if (childEl) childEl.style.display = this.state.nodes[childId] ? 'flex' : 'block';
+                });
+                Object.values(this.state.groups).forEach(p => { 
+                    if (p.groups?.includes(id)) this._commit('REMOVE_CHILD_FROM_GROUP', { parentGroup: p, childId: id, childType: 'group' });
+                });
+                Object.values(this.state.connections).forEach(c => { if (c.from === id || c.to === id) this.deleteObject(c.id); });
+                this._commit('DELETE_GROUP', { id });
+            }
+            document.getElementById(id)?.remove();
+            
+            this._commit('SET_SELECTION', Array.from(currentSelected));
+            
+            this.updatePropertyEditor();
+        },
+        
+        // --- Search ---
+        onSearch() {
+            if (this.state.currentView === 'list') { this.renderListView(); return; }
+            const query = this.dom.searchInput.value.toLowerCase();
+            if(!query) {
+                this.dom.canvas.style.opacity = '1';
+                document.querySelectorAll('.device-node, .group-container').forEach(el => el.style.opacity = '1');
+                return;
+            }
+            this.dom.canvas.style.opacity = '0.5';
+            const matchedIds = new Set();
+            Object.values(this.state.nodes).forEach(node => {
+                const searchString = `${node.hostname} ${node.ip} ${node.ipv6} ${node.mac} ${node.notes}`.toLowerCase();
+                if(searchString.includes(query)) matchedIds.add(node.id);
+            });
+            document.querySelectorAll('.device-node, .group-container').forEach(el => {
+               el.style.opacity = matchedIds.has(el.id) ? '1' : '0.2';
+            });
+        },
+
+        // --- Theme Switcher ---
+        updateMarkerColors() {
+            const style = getComputedStyle(document.body);
+            const lineColor = style.getPropertyValue('--line-color').trim();
+            const accentColor = style.getPropertyValue('--accent-color').trim();
+            document.querySelector('#arrowhead path')?.setAttribute('fill', lineColor);
+            document.querySelector('#arrowhead-selected path')?.setAttribute('fill', accentColor);
+        },
+
+        // --- Zoom Functionality ---
+        applyZoom() {
+            this.dom.canvas.style.transformOrigin = '0 0';
+            this.dom.canvas.style.transform = `scale(${this.state.zoom})`;
+            this.dom.zoomLevelSpan.textContent = `${Math.round(this.state.zoom * 100)}%`;
+        },
+
+        zoom(delta, mouseX, mouseY) {
+            const oldZoom = this.state.zoom;
+            const newZoom = Math.max(0.2, Math.min(3, this.state.zoom + delta * 0.1));
+            this._commit('SET_ZOOM', newZoom);
+            
+            // Default to center if mouse coords not provided
+            mouseX = mouseX === undefined ? this.dom.canvasWrapper.clientWidth / 2 : mouseX;
+            mouseY = mouseY === undefined ? this.dom.canvasWrapper.clientHeight / 2 : mouseY;
+            
+            const canvasX = (this.dom.canvasWrapper.scrollLeft + mouseX) / oldZoom;
+            const canvasY = (this.dom.canvasWrapper.scrollTop + mouseY) / oldZoom;
+            this.applyZoom();
+            this.dom.canvasWrapper.scrollLeft = (canvasX * this.state.zoom) - mouseX;
+            this.dom.canvasWrapper.scrollTop = (canvasY * this.state.zoom) - mouseY;
+        },
+        
+        // --- File Management ---
+        clearCanvas() {
+            const oldCanvas = this.dom.canvas;
+            this.dom.canvas = oldCanvas.cloneNode(false);
+            oldCanvas.parentNode.replaceChild(this.dom.canvas, oldCanvas);
+            this.dom.canvas.addEventListener('mousedown', this.onCanvasMouseDown.bind(this));
+            this.dom.canvas.addEventListener('contextmenu', this.onCanvasContextMenu.bind(this));
+            
+            const newSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            newSvg.id = 'canvas-svg';
+            newSvg.innerHTML = `<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"></path></marker><marker id="arrowhead-selected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"></path></marker></defs>`;
+            this.dom.canvas.appendChild(newSvg);
+            this.dom.canvasSVG = newSvg;
+            this.updateMarkerColors();
+        },
+        
+        loadState(data) {
+            this.clearCanvas();
+            this._commit('LOAD_STATE', data);
+            
+            // Migration for older save files
+            Object.values(this.state.groups || {}).forEach(g => { Object.assign(g, { ip: g.ip ?? '', ipv6: g.ipv6 ?? '', mac: g.mac ?? '', notes: g.notes ?? '', groups: g.groups ?? [], status: g.status ?? 'running' }); delete g.primaryDeviceId; });
+            Object.values(this.state.nodes || {}).forEach(n => n.status = n.status ?? 'running');
+
+            Object.values(this.state.nodes).forEach(n => this.createNodeElement(n));
+            Object.values(this.state.groups).forEach(g => this.createGroupElement(g));
+            Object.values(this.state.connections).forEach(c => this.createConnectionElement(c));
+            
+            this._commit('SET_PROJECT_NAME', data.projectName || '未命名專案');
+
+            this.updateUI();
+            this.applyZoom();
+            this.setDirty(false);
+        },
+
+        saveFile(isSaveAs = false) { 
+            if (isSaveAs) {
+                this.showSaveAsModal();
+            } else {
+                this._downloadProjectFile(this.state.projectName);
+            }
+        },
+
+        _downloadProjectFile(projectName) {
+            const dataToSave = { projectName: projectName, nodes: this.state.nodes, connections: this.state.connections, groups: this.state.groups, zoom: this.state.zoom };
+            const blob = new Blob([JSON.stringify(dataToSave, null, 2)], { type: 'application/json' });
+            try {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${projectName}.ntm`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                this.setDirty(false);
+            } catch (err) { console.error("Save failed:", err); alert("檔案儲存失敗。"); }
+        },
+
+        onFileSelected(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        this.loadState(data);
+                        this._commit('SET_PROJECT_NAME', data.projectName || file.name.replace(/\.ntm$/, ''));
+                    } catch (err) { alert('無法讀取檔案，格式不正確。'); console.error(err); }
+                };
+                reader.readAsText(file);
+            }
+            e.target.value = null;
+        },
+        
+        recoverState() {
+            const savedState = localStorage.getItem('autosave_network_topology');
+            if(savedState) {
+                if(confirm('偵測到上次有未儲存的變更，是否要回復？')) {
+                    try {
+                        const data = JSON.parse(savedState);
+                        this.loadState(data);
+                        this.setDirty(true);
+                    } catch(e) { console.error("Could not recover state:", e); localStorage.removeItem('autosave_network_topology'); }
+                } else { localStorage.removeItem('autosave_network_topology'); }
+            }
+        },
+
+        showSaveAsModal() {
+            this.dom.saveAsInput.value = this.state.projectName;
+            this.dom.saveAsModal.style.display = 'flex';
+            this.dom.saveAsInput.focus();
+        },
+
+        onSaveAsConfirm() {
+            const newName = this.dom.saveAsInput.value.trim();
+            if (newName) {
+                this._commit('SET_PROJECT_NAME', newName);
+                this.updateTitle();
+                this._downloadProjectFile(newName);
+                this.dom.saveAsModal.style.display = 'none';
+            } else {
+                alert("專案名稱不可為空！");
+            }
+        },
+        
+        // --- Export ---
+        exportToSVG() {
+            const bounds = this.getBoundsForElements([...document.querySelectorAll('.device-node, .group-container')]);
+            const padding = 50;
+            const style = getComputedStyle(document.body);
+            const theme = { bgPrimary: style.getPropertyValue('--bg-primary').trim(), textPrimary: style.getPropertyValue('--text-primary').trim(), textSecondary: style.getPropertyValue('--text-secondary').trim(), accent: style.getPropertyValue('--accent-color').trim(), border: style.getPropertyValue('--border-color').trim(), line: style.getPropertyValue('--line-color').trim(), groupBg: `rgba(128, 128, 128, 0.05)`, groupHeader: style.getPropertyValue('--bg-tertiary').trim(), };
+            let svgElements = [`<style> .group-rect { fill: ${theme.groupBg}; stroke: ${theme.border}; stroke-width: 2; stroke-dasharray: 6, 4; rx: 16; } .group-header-rect { fill: ${theme.groupHeader}; } .group-name { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: bold; fill: ${theme.textPrimary}; } .group-ip { font-family: 'Inter', sans-serif; font-size: 11px; fill: ${theme.accent}; } .group-ipv6 { font-family: 'Inter', sans-serif; font-size: 10px; fill: ${theme.textSecondary}; } .node-rect { fill: ${style.getPropertyValue('--bg-secondary').trim()}; stroke: ${theme.border}; stroke-width: 2; rx: 8; } .node-label { font-family: 'Inter', sans-serif; font-size: 12px; fill: ${theme.textPrimary}; text-anchor: middle; } .node-ip { font-family: 'Inter', sans-serif; font-size: 11px; fill: ${theme.accent}; text-anchor: middle; } .node-ipv6, .node-mac, .node-notes { font-family: 'Inter', sans-serif; font-size: 10px; fill: ${theme.textSecondary}; text-anchor: middle; } .connection-line { stroke: ${theme.line}; stroke-width: 2.5; fill: none; } .connection-label { fill: ${theme.textSecondary}; font-family: 'Inter', sans-serif; font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: ${theme.bgPrimary}; stroke-width: 3px; } </style>`];
+            
+            // Correct Rendering Order for SVG
+            const svgClone = this.dom.canvasSVG.cloneNode(true);
+
+            // 1. Add Connection Lines (Background)
+            svgClone.querySelectorAll('.connection-line').forEach(line => svgElements.push(line.outerHTML));
+            
+            // 2. Add Groups
+            Object.values(this.state.groups).forEach(group => {
+                if (document.getElementById(group.id) && !group.collapsed) {
+                    svgElements.push(`<g transform="translate(${group.x}, ${group.y})">`);
+                    svgElements.push(`<rect class="group-rect" width="${group.width}" height="${group.height}"></rect><rect class="group-header-rect" width="${group.width}" height="32" rx="16" ry="16"></rect>`);
+                    svgElements.push(`<text x="15" y="21" class="group-name">${group.name}</text>`);
+                    let yPosGroup = 35;
+                    if (group.ip) { svgElements.push(`<text x="15" y="${yPosGroup}" class="group-ip">${group.ip}</text>`); yPosGroup += 12; }
+                    if (group.ipv6) svgElements.push(`<text x="15" y="${yPosGroup}" class="group-ipv6">${group.ipv6}</text>`);
+                    svgElements.push(`</g>`);
+                }
+            });
+            
+            // 3. Add Nodes
+            Object.values(this.state.nodes).forEach(node => {
+                const el = document.getElementById(node.id);
+                if (el && el.style.display !== 'none') {
+                    const width = el.offsetWidth, height = el.offsetHeight, centerX = width / 2;
+                    svgElements.push(`<g transform="translate(${node.x}, ${node.y})">`);
+                    svgElements.push(`<rect class="node-rect" width="${width}" height="${height}"></rect>`);
+                    const iconEl = el.querySelector('.node-icon > svg');
+                    if (iconEl) svgElements.push(`<g transform="translate(${centerX - 14}, 8)" fill="${theme.accent}">${iconEl.outerHTML}</g>`);
+                    let yPos = 50;
+                    svgElements.push(`<text x="${centerX}" y="${yPos}" class="node-label">${node.hostname}</text>`);
+                    if(node.ip) { yPos += 14; svgElements.push(`<text x="${centerX}" y="${yPos}" class="node-ip">${node.ip}</text>`); }
+                    if(node.ipv6) { yPos += 12; svgElements.push(`<text x="${centerX}" y="${yPos}" class="node-ipv6">${node.ipv6}</text>`); }
+                    if(node.mac) { yPos += 12; svgElements.push(`<text x="${centerX}" y="${yPos}" class="node-mac">${node.mac}</text>`); }
+                    if(node.notes) { yPos += 12; const shortNote = node.notes.length > 15 ? node.notes.substring(0, 12) + '...' : node.notes; svgElements.push(`<text x="${centerX}" y="${yPos}" class="node-notes">${shortNote}</text>`); }
+                    svgElements.push(`</g>`);
+                }
+            });
+            
+            // 4. Add Connection Labels (Foreground)
+            svgClone.querySelectorAll('.connection-label').forEach(label => svgElements.push(label.outerHTML));
+            
+            const finalSVG = `<svg width="${bounds.width + padding*2}" height="${bounds.height + padding*2}" viewBox="${bounds.x - padding} ${bounds.y - padding} ${bounds.width + padding*2} ${bounds.height + padding*2}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${theme.bgPrimary};">${svgElements.join('\n')}</svg>`;
+            const blob = new Blob([finalSVG], { type: 'image/svg+xml;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `${this.state.projectName}.svg`; a.click();
+        },
+
+        // --- View Switcher Logic ---
+        switchView(view) {
+            this._commit('SET_CURRENT_VIEW', view);
+            const isTopo = view === 'topology';
+            this.dom.canvasWrapper.classList.toggle('hidden', !isTopo);
+            this.dom.listViewWrapper.classList.toggle('hidden', isTopo);
+            this.dom.listViewWrapper.classList.toggle('flex', !isTopo);
+            document.getElementById('zoom-controls').classList.toggle('hidden', !isTopo);
+            this.dom.toggleLeftSidebarBtn.classList.toggle('hidden', !isTopo);
+            this.dom.toggleRightSidebarBtn.classList.toggle('hidden', !isTopo);
+            this.dom.viewTopologyBtn.classList.toggle('active', isTopo);
+            this.dom.viewListBtn.classList.toggle('active', !isTopo);
+            this.dom.deviceToolbar.classList.toggle('hidden', !isTopo);
+            this.dom.propertyEditor.classList.toggle('hidden', !isTopo);
+            if (!isTopo) this.renderListView();
+            this.updatePropertyEditor();
+        },
+        
+        // --- Sidebar Toggles ---
+        toggleLeftSidebar() {
+            const isHidden = this.dom.deviceToolbar.classList.contains('w-0');
+            const icon = this.dom.toggleLeftSidebarBtn.querySelector('i');
+            if (isHidden) {
+                this.dom.deviceToolbar.classList.remove('w-0', 'p-0');
+                this.dom.deviceToolbar.classList.add('w-48', 'p-3');
+                this.dom.deviceToolbar.style.overflow = 'auto';
+                this.dom.toggleLeftSidebarBtn.style.left = '12rem';
+                icon.className = 'fas fa-chevron-left';
+            } else {
+                this.dom.deviceToolbar.classList.add('w-0', 'p-0');
+                this.dom.deviceToolbar.classList.remove('w-48', 'p-3');
+                this.dom.deviceToolbar.style.overflow = 'hidden';
+                this.dom.toggleLeftSidebarBtn.style.left = '0rem';
+                icon.className = 'fas fa-chevron-right';
+            }
+        },
+
+        toggleRightSidebar() {
+            const isHidden = this.dom.propertyEditor.classList.contains('w-0');
+            const icon = this.dom.toggleRightSidebarBtn.querySelector('i');
+            if (isHidden) {
+                this.dom.propertyEditor.classList.remove('w-0', 'p-0');
+                this.dom.propertyEditor.classList.add('w-80', 'p-4');
+                this.dom.propertyEditor.style.overflow = 'auto';
+                this.dom.toggleRightSidebarBtn.style.right = '20rem';
+                icon.className = 'fas fa-chevron-right';
+            } else {
+                this.dom.propertyEditor.classList.add('w-0', 'p-0');
+                this.dom.propertyEditor.classList.remove('w-80', 'p-4');
+                this.dom.propertyEditor.style.overflow = 'hidden';
+                this.dom.toggleRightSidebarBtn.style.right = '0rem';
+                icon.className = 'fas fa-chevron-left';
+            }
+        },
+
+        // --- List View / Table Logic ---
+        getGroupHierarchy(nodeId) {
+            let path = [], currentChildId = nodeId, directParentId = null;
+            let parentGroup = Object.values(this.state.groups).find(g => g.nodes?.includes(currentChildId));
+            if(parentGroup) directParentId = parentGroup.id;
+            while (parentGroup) {
+                path.unshift(parentGroup.name);
+                currentChildId = parentGroup.id;
+                parentGroup = Object.values(this.state.groups).find(g => g.groups?.includes(currentChildId));
+            }
+            return { path: path.length > 0 ? path.join(' > ') : '—', directParentId };
+        },
+        
+        getFilteredAndSortedNodes() {
+            const { key, direction } = this.state.sortConfig;
+            const searchQuery = this.dom.searchInput.value.toLowerCase();
+            let nodesArray = Object.values(this.state.nodes);
+            if (searchQuery) {
+                nodesArray = nodesArray.filter(node => {
+                    const groupHierarchy = this.getGroupHierarchy(node.id).path;
+                    const statusText = node.status === 'running' ? '運行中' : '已停止';
+                    return `${node.hostname} ${node.ip} ${node.ipv6} ${node.mac} ${this.DEVICE_TYPES[node.type].name} ${node.notes} ${groupHierarchy} ${statusText}`.toLowerCase().includes(searchQuery);
+                });
+            }
+            nodesArray.sort((a, b) => {
+                let aVal = key === 'group' ? this.getGroupHierarchy(a.id).path : (a[key] || '');
+                let bVal = key === 'group' ? this.getGroupHierarchy(b.id).path : (b[key] || '');
+                if (aVal < bVal) return direction === 'ascending' ? -1 : 1;
+                if (aVal > bVal) return direction === 'ascending' ? 1 : -1;
+                return 0;
+            });
+            return nodesArray;
+        },
+
+        renderListView() {
+            const { key } = this.state.sortConfig;
+            this.dom.deviceTableHead.querySelectorAll('th').forEach(th => {
+                const indicator = th.querySelector('.sort-indicator');
+                if (th.dataset.sortKey === key) indicator.className = `sort-indicator fas ${this.state.sortConfig.direction === 'ascending' ? 'fa-sort-up' : 'fa-sort-down'}`;
+                else indicator.className = 'sort-indicator fas fa-sort';
+            });
+            this.dom.deviceTableBody.innerHTML = '';
+            this.getFilteredAndSortedNodes().forEach(node => {
+                const row = document.createElement('tr');
+                const { path, directParentId } = this.getGroupHierarchy(node.id);
+                const groupCellHtml = directParentId ? `<a href="#" class="text-blue-500 hover:underline" data-group-id="${directParentId}">${path}</a>` : path;
+                const statusText = node.status === 'running' ? '運行中' : '已停止';
+                row.innerHTML = `<td><a href="#" class="text-blue-500 hover:underline" data-node-id="${node.id}">${node.hostname}</a></td> <td>${this.DEVICE_TYPES[node.type].name}</td> <td><span class="status-light ${node.status}" style="display: inline-block; vertical-align: middle; margin-right: 8px; position: relative; top: -1px;"></span>${statusText}</td> <td>${groupCellHtml}</td> <td>${node.ip}</td> <td>${node.ipv6}</td> <td>${node.mac}</td> <td>${node.notes}</td>`;
+                this.dom.deviceTableBody.appendChild(row);
+            });
+        },
+        
+        onTableHeadClick(e) {
+            const header = e.target.closest('th');
+            if (!header) return;
+            const newSortKey = header.dataset.sortKey;
+            const currentSort = this.state.sortConfig;
+            let newDirection = 'ascending';
+            if (currentSort.key === newSortKey) {
+                newDirection = currentSort.direction === 'ascending' ? 'descending' : 'ascending';
+            }
+            this._commit('SET_SORT_CONFIG', { key: newSortKey, direction: newDirection });
+            this.renderListView();
+        },
+
+        onTableBodyClick(e) {
+            const target = e.target.closest('a[data-group-id], a[data-node-id]');
+            if (target) {
+                e.preventDefault();
+                const targetId = target.dataset.groupId || target.dataset.nodeId;
+                this.switchView('topology');
+                setTimeout(() => { this.handleSelection(targetId, false); this.scrollToElement(targetId); }, 100);
+            }
+        },
+
+        exportToCSV() {
+            const headers = ['設備名稱', '類型', '狀態', '所屬群組', 'IPv4 位址', 'IPv6 位址', 'MAC 位址', '備註'];
+            const escape = (cell) => { let s = String(cell ?? ''); if (s.includes('"') || s.includes(',') || s.includes('\n')) s = '"' + s.replace(/"/g, '""') + '"'; return s; };
+            let csv = headers.join(',') + '\r\n';
+            this.getFilteredAndSortedNodes().forEach(node => {
+                const row = [ escape(node.hostname), escape(this.DEVICE_TYPES[node.type].name), escape(node.status === 'running' ? '運行中' : '已停止'), escape(this.getGroupHierarchy(node.id).path), escape(node.ip), escape(node.ipv6), escape(node.mac), escape(node.notes) ];
+                csv += row.join(',') + '\r\n';
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `${this.state.projectName}-設備清單.csv`; a.click(); URL.revokeObjectURL(url);
+        },
+        
+        // --- Path Tracing ---
+        togglePathTraceMode() {
+            this.pathTraceState.isActive = !this.pathTraceState.isActive;
+            this.pathTraceState.startNodeId = null;
+            this.clearSelection();
+            this.dom.pathTraceBtn.classList.toggle('active', this.pathTraceState.isActive);
+            this.dom.canvas.classList.toggle('path-trace-mode', this.pathTraceState.isActive);
+            if (this.pathTraceState.isActive) this.showStatusMessage('請選擇路徑分析的<strong class="text-blue-500">起始</strong>節點...');
+            else { this.hideStatusMessage(); this.clearPathHighlight(); }
+        },
+        
+        handlePathNodeSelection(id) {
+            if (!this.pathTraceState.isActive) return;
+            if (!this.pathTraceState.startNodeId) {
+                this.pathTraceState.startNodeId = id;
+                this.clearPathHighlight();
+                document.getElementById(id).classList.add('path-highlight');
+                this.showStatusMessage('請選擇路徑分析的<strong class="text-orange-500">終點</strong>節點...');
+            } else {
+                if(id === this.pathTraceState.startNodeId) return;
+                const path = this.findShortestPath(this.pathTraceState.startNodeId, id);
+                if(path.length > 0) { this.highlightPath(path); this.showStatusMessage('路徑分析完成。點擊空白處或按 Esc 鍵離開。', 5000); } 
+                else { this.showStatusMessage('在兩個節點之間找不到有效的路徑！', 5000); }
+                this.pathTraceState.startNodeId = null;
+            }
+        },
+
+        findShortestPath(startId, endId) {
+            const adj = {};
+            [...Object.keys(this.state.nodes), ...Object.keys(this.state.groups)].forEach(id => adj[id] = []);
+            Object.values(this.state.connections).forEach(conn => { adj[conn.from].push({ node: conn.to, connId: conn.id }); adj[conn.to].push({ node: conn.from, connId: conn.id }); });
+            const queue = [[startId, [startId], []]];
+            const visited = new Set([startId]);
+            while (queue.length > 0) {
+                const [currentId, pathNodes, pathConns] = queue.shift();
+                if (currentId === endId) return [...pathNodes, ...pathConns];
+                (adj[currentId] || []).forEach(neighbor => {
+                    if (!visited.has(neighbor.node)) {
+                        visited.add(neighbor.node);
+                        queue.push([neighbor.node, [...pathNodes, neighbor.node], [...pathConns, neighbor.connId]]);
+                    }
+                });
+            }
+            return [];
+        },
+        
+        highlightPath(pathIds) {
+             this.clearPathHighlight();
+             const pathSet = new Set(pathIds);
+             document.querySelectorAll('.device-node, .group-container, .connection-line').forEach(el => {
+                 el.classList.toggle('path-highlight', pathSet.has(el.id));
+                 el.classList.toggle('dimmed', !pathSet.has(el.id));
+             });
+        },
+        
+        clearPathHighlight() {
+            document.querySelectorAll('.dimmed, .path-highlight').forEach(el => el.classList.remove('dimmed', 'path-highlight'));
+        },
+        
+        showStatusMessage(message, duration = 0) {
+            this.dom.statusOverlay.innerHTML = message;
+            this.dom.statusOverlay.style.display = 'block';
+            setTimeout(() => { this.dom.statusOverlay.style.opacity = '1'; }, 10);
+            if (duration > 0) setTimeout(() => this.hideStatusMessage(), duration);
+        },
+
+        hideStatusMessage() {
+            this.dom.statusOverlay.style.opacity = '0';
+            setTimeout(() => { this.dom.statusOverlay.style.display = 'none'; }, 300);
+        },
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Bind the context for methods that will be used as event handlers without arrow functions
+        NetworkTopologyApp.onDrag = NetworkTopologyApp.onDrag.bind(NetworkTopologyApp);
+        NetworkTopologyApp.onDragEnd = NetworkTopologyApp.onDragEnd.bind(NetworkTopologyApp);
+        
+        NetworkTopologyApp.init();
+    });
+    </script>
+</body>
+</html>
